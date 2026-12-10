@@ -337,12 +337,12 @@ function card(s) {
 }
 
 /* Workshop prices depend on what the logged-in student has (set by the login script as window.bloomStatus):
-   an active class pass can cover it with 2 classes, Unlimited members pay the member price, everyone else the full price. */
+   an active class pass can cover it with 2 classes; Unlimited members and class pass holders pay the member price; everyone else the full price. */
 function optionsFor(s) {
   if (s.kind === 'workshop') {
     const st = window.bloomStatus || {};
-    const pay = st.unlimited
-      ? {slug: 'workshop-member', name: 'Member price', description: 'For Unlimited members.', price_cents: s.member_price_cents}
+    const pay = st.unlimited || st.passHolder
+      ? {slug: 'workshop-member', name: 'Member price', description: st.unlimited ? 'For Unlimited members.' : 'For class pass holders.', price_cents: s.member_price_cents}
       : {slug: 'workshop', name: 'Workshop', description: '2 hours, max 6 people.', price_cents: s.price_cents};
     return st.passLeft >= 2
       ? [{slug: 'workshop-pass', name: 'Use 2 classes from my ' + (st.passName || 'class pass'), description: 'You have ' + st.passLeft + ' classes left.', price_cents: 0, pass: true},
@@ -362,7 +362,7 @@ function paintOpts() {
       <div class="amt">${p.own ? 'Included' : p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
     </label>`).join('');
   $('wsinfo').hidden = current.kind !== 'workshop';
-  $('wsinfo').innerHTML = `<b>How workshop pricing works</b> Unlimited members pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can use 2 classes from it or pay separately. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
+  $('wsinfo').innerHTML = `<b>How workshop pricing works</b> Unlimited members and class pass holders pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can also use 2 classes from it instead. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
     (window.bloomStatus ? '' : ' <b style="display:inline">Log in below to see your price.</b>');
   total();
 }
@@ -767,7 +767,9 @@ async function loadStatus() {
     const classPkg = unlimited ? {name: 'Unlimited membership', detail: 'Included in your membership.'}
       : timed ? {name: timed.products.name, detail: 'Unlimited classes until ' + day(timed.expires_at) + '.'}
       : counted[0] ? {name: counted[0].products.name, detail: 'You have ' + (counted[0].credits_total - counted[0].credits_used) + ' left.'} : null;
-    window.bloomStatus = {unlimited, passLeft: passes[0]?.left || 0, passName: passes[0]?.name, classPkg};
+    /* Class pass holders (5 Class Pass, holiday passes) get the member workshop price. */
+    const passHolder = usable.some(x => x.products?.kind === 'class_pass' && (x.credits_total == null || x.credits_used < x.credits_total));
+    window.bloomStatus = {unlimited, passHolder, passLeft: passes[0]?.left || 0, passName: passes[0]?.name, classPkg};
   }
   document.dispatchEvent(new Event('bloom:status'));
 }
