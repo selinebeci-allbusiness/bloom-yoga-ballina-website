@@ -30,6 +30,13 @@ h2{font-size:24px;margin:30px 0 10px}
 .card{background:var(--card);border-radius:4px;padding:16px 18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:14px;align-items:center}
 .card b{display:block;font-weight:600}.card span{color:var(--soft);font-size:15px}
 .tag{font-size:13px;background:var(--eucSoft);border-radius:999px;padding:2px 10px;white-space:nowrap}
+details.card{display:block;padding:0}
+details.card summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:14px;align-items:center;padding:16px 18px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary .tag::after{content:" \25BE"}details.card[open] summary .tag::after{content:" \25B4"}
+details.card ul{margin:0;padding:0 18px 14px;list-style:none;border-top:1px solid var(--line)}
+details.card li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--soft);display:flex;justify-content:space-between;gap:10px}
+details.card li:last-child{border-bottom:0}
 .empty{background:var(--card);border-radius:4px;padding:18px;color:var(--soft)}
 .empty a{color:var(--tc)}
 </style>
@@ -75,7 +82,7 @@ async function load() {
   const [mem, passes, bookings] = await Promise.all([
     sb.from('memberships').select('id,product_id,status,started_at,current_period_end,paused_until').order('started_at', {ascending: false}),
     sb.from('student_passes').select('id,product_id,credits_total,credits_used,starts_at,expires_at,status').order('starts_at', {ascending: false}),
-    sb.from('class_bookings').select('id,session_id,status,paid_with').neq('status', 'canceled')
+    sb.from('class_bookings').select('id,session_id,status,paid_with,student_pass_id,membership_id').neq('status', 'canceled')
   ]);
   const ids = [...new Set([...(mem.data || []), ...(passes.data || [])].map(x => x.product_id))];
   const sids = (bookings.data || []).map(b => b.session_id);
@@ -105,11 +112,29 @@ async function load() {
   const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
     .map(({s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at), 'Attended'));
 
+  /* Past packages: used up, expired or refunded passes and ended memberships, each with the classes booked on it. */
+  const STATUS = {booked: 'Booked', attended: 'Attended', no_show: 'Missed', late_cancel: 'Late cancel'};
+  const pastPkgs = [
+    ...(passes.data || []).filter(x => !(x.status === 'active' && (!x.expires_at || x.expires_at > now)))
+      .map(x => ({name: (P[x.product_id] || {}).name || 'Class pass', start: x.starts_at, end: x.expires_at,
+        tag: x.status === 'used_up' ? 'Used up' : x.status === 'refunded' ? 'Refunded' : 'Expired', key: 'student_pass_id', id: x.id})),
+    ...(mem.data || []).filter(m => m.status === 'canceled')
+      .map(m => ({name: (P[m.product_id] || {}).name || 'Membership', start: m.started_at, end: m.current_period_end, tag: 'Ended', key: 'membership_id', id: m.id}))
+  ].sort((a, b) => b.start.localeCompare(a.start)).map(pk => {
+    const used = rows.filter(r => r.b[pk.key] === pk.id).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at));
+    const items = used.length
+      ? used.map(({b, s}) => `<li><span>${esc(name(s))}, ${esc(day(s.starts_at))}, ${esc(time(s.starts_at))}</span><span>${esc(STATUS[b.status] || b.status)}</span></li>`).join('')
+      : '<li>No classes booked with this package.</li>';
+    const range = day(pk.start) + (pk.end ? ' to ' + day(pk.end) : '');
+    return `<details class="card"><summary><div><b>${esc(pk.name)}</b><span>${esc(range)} · ${used.length} ${used.length === 1 ? 'class' : 'classes'}</span></div><span class="tag">${esc(pk.tag)}</span></summary><ul>${items}</ul></details>`;
+  });
+
   $('out').innerHTML =
     section('Upcoming classes', upcoming, 'No classes booked yet. <a href="/timetable/">Book a class</a>.') +
     section('Memberships', memberships, 'No membership yet.') +
     section('Active packages', active, 'No active packages.') +
-    section('Past classes', past, 'Your attended classes will show here.');
+    section('Past classes', past, 'Your attended classes will show here.') +
+    section('Past packages', pastPkgs, 'Your finished packages will show here.');
 }
 load().catch(() => { $('lead').textContent = 'Sorry, your account could not be loaded. Please try again soon.'; });
 </script>
