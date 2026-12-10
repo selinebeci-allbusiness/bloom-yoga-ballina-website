@@ -42,3 +42,7 @@ Open `index.html` in any text editor, change the text, save and commit. Most con
 - Drop In: https://momence.com/Riverside-Yoga-Ballina/membership/Drop-in-Class/927238
 - Unlimited: https://momence.com/Riverside-Yoga-Ballina/membership/Unlimited-Membership/901608
 - 5 Class Pass: https://momence.com/Riverside-Yoga-Ballina/membership/5-Class-Pass/901610
+
+## Class timetable and student login (`/timetable`)
+
+`timetable/index.html` is the class timetable with student login, served at www.bloomyogaballina.com.au/timetable. It is developed in the `bloom-yoga-ballina-scheduling` repository and copied here to publish. Classes and student accounts live in the `bloom-yoga-ballina` Supabase project. It is not linked from the menu yet and is hidden from search engines until bookings and payments are connected.

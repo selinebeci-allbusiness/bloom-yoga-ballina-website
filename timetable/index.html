@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Timetable · Bloom Yoga Ballina</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap">
+<style>
+/* VOICE: warm, plain, calm; a small boutique studio, not a gym app.
+   IDEA: the studio's chalkboard timetable, one day at a time.
+   PICTURE: the class list itself, with large hanging times.
+   COLOUR and TYPE: Bloom palette (cream ground, terracotta actions, olive-charcoal ink); Georgia-style serif headings, clean sans body.
+   LAYOUT: modest title, week strip, style filter, then the list; checkout opens as a sheet with the package options. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4EDE2,#2b2924);--card:light-dark(#fffaf3,#35322b);--ink:light-dark(#33312A,#F4EDE2);
+  --soft:light-dark(#504D42,#d9d1c4);--muted:light-dark(#6f6a5c,#b9b1a3);--line:light-dark(#e3d8c8,#4a463c);
+  --tc:light-dark(#A94F2C,#d9825f);--tcInk:light-dark(#F4EDE2,#2b2924);--blush:light-dark(#E7C6BD,#5a4038);
+  --euc:light-dark(#A2AEA0,#7c8a7a);--eucSoft:light-dark(#e4e8e1,#3a4139)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Avenir Next","DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 6px;color:var(--tc);text-wrap:balance}
+.lead{margin:0 0 22px;color:var(--soft);max-width:60ch}
+.notice{background:var(--blush);color:var(--ink);border-radius:4px;padding:12px 16px;margin:0 0 20px;font-size:15px}
+.week{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.week .days{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.day{border:0;background:none;color:var(--ink);font:inherit;border-radius:4px;padding:6px 0;cursor:pointer;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.day small{font-size:13px;color:var(--muted)}.day b{font-size:18px;font-weight:500}
+.day.has::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--tc);margin-top:3px}
+.day.on{background:var(--tc);color:var(--tcInk)}.day.on small{color:var(--tcInk)}.day.on::after{background:var(--tcInk)}
+.arrow{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.arrow:disabled{opacity:.35;cursor:default}
+.range{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.range span{color:var(--soft);font-size:15px}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--tc);outline-offset:2px}
+.dayhead{font-size:15px;color:var(--soft);margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.dayhead b{color:var(--ink);font-weight:600}
+.cls{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border-radius:4px;padding:18px;margin-bottom:10px}
+.time{font-family:Georgia,serif;font-size:26px;line-height:1.05;color:var(--tc);white-space:nowrap}
+.time small{display:block;font-family:inherit;font-size:13px;color:var(--muted);margin-top:4px}
+.kind{font-size:13px;color:var(--muted)}
+.cls h3{font-size:19px;margin:0 0 2px;line-height:1.25;color:var(--tc)}
+.cls .side{align-self:start}
+.cls .book{min-height:34px;padding:0 12px;font-size:14px}
+.avatar{width:60px;height:60px;border-radius:50%;object-fit:cover;display:block}
+.lines p{margin:0;color:var(--soft);font-size:15px;line-height:1.5}
+.desc{margin:0;color:var(--soft);font-size:15px}
+.desc.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.more{border:0;background:none;color:var(--tc);padding:4px 0;font:inherit;font-size:14px;cursor:pointer}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted);margin-top:6px}
+.side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.price{font-family:Georgia,serif;font-size:22px;white-space:nowrap}
+.price small{display:block;font-family:inherit;font-size:13px;color:var(--muted)}
+.book{background:var(--tc);color:var(--tcInk);border:1.5px solid var(--tc);border-radius:4px;padding:0 20px;font:inherit;font-size:16px;font-weight:500;cursor:pointer;min-height:44px;white-space:nowrap}
+.book:not(:disabled):hover{background:light-dark(#93431F,#e39474);border-color:light-dark(#93431F,#e39474)}
+.book:disabled{background:var(--line);border-color:var(--line);color:var(--muted);cursor:default}
+.spots{font-size:13px;color:var(--soft);white-space:nowrap}.spots.low{color:var(--tc)}
+.empty{background:var(--card);border-radius:4px;padding:28px;text-align:center;color:var(--soft)}
+.sheet{position:fixed;inset:0;background:rgba(30,28,24,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:8px 8px 0 0;padding:22px max(4vw,18px) 28px}
+@media(min-width:640px){.sheet{align-items:center}.panel{border-radius:8px}}
+.panel h2{font-size:26px;margin:0 0 4px;color:var(--tc)}
+.x{float:right;width:44px;height:44px;border:0;background:var(--card);border-radius:50%;font-size:20px;color:var(--ink);cursor:pointer}
+.sum{color:var(--soft);margin:0 0 18px;font-size:15px}
+.step{font-weight:600;margin:18px 0 8px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:2px solid transparent;border-radius:4px;padding:14px;margin-bottom:8px;cursor:pointer}
+.opt input{width:20px;height:20px;accent-color:var(--tc);margin:0}
+.opt:has(input:checked){border-color:var(--tc)}
+.opt b{display:block;font-weight:600}.opt span{font-size:14px;color:var(--muted)}
+.opt .amt{font-family:Georgia,serif;font-size:20px;white-space:nowrap;text-align:right}
+.tag{display:inline-block;background:var(--eucSoft);color:var(--ink);border-radius:999px;padding:1px 9px;font-size:12px;margin-left:6px;vertical-align:2px}
+.field{display:block;margin-bottom:10px}
+.field span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+.field input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.total b{font-family:Georgia,serif;font-size:24px;font-weight:400}
+.pay{width:100%;margin-top:14px}
+.msg{background:var(--eucSoft);border-radius:4px;padding:12px 14px;margin-top:14px;font-size:15px;display:none}
+.err{color:var(--tc);font-size:14px;min-height:20px;margin-top:6px}
+@media(max-width:600px){
+  .cls{gap:10px;padding:16px}
+  .time{font-size:22px}.time small{display:inline;margin-left:8px}
+  .day b{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){.panel{animation:up .25s ease-out}@keyframes up{from{transform:translateY(16px);opacity:0}}}
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:8px;font-size:15px;color:var(--soft)}
+.ghost{background:none;color:var(--tc);border:1.5px solid var(--tc);border-radius:4px;padding:0 16px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;min-height:40px}
+.google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;min-height:48px;font:inherit;font-weight:500;cursor:pointer}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.tabs{display:flex;gap:6px;margin:6px 0 16px}.tabs button{flex:1;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;font:inherit;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:var(--tcInk)}
+.link{border:0;background:none;color:var(--tc);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar" id="authbar"><button class="ghost" id="loginBtn" type="button">Log in</button></div>
+  <h1>Weekly classes</h1>
+  <p class="lead">Small groups of six, every age and every level. Pick a class, then choose how you'd like to pay at checkout.</p>
+  <p class="notice" id="notice" hidden></p>
+  <div class="week">
+    <button class="arrow" id="prev" aria-label="Previous week">&#8249;</button>
+    <div class="days" id="days"></div>
+    <button class="arrow" id="next" aria-label="Next week">&#8250;</button>
+  </div>
+  <div class="range"><span id="range"></span></div>
+  <div id="list"></div>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ctitle">
+  <div class="panel">
+    <button class="x" id="close" aria-label="Close">&times;</button>
+    <h2 id="ctitle">Book your spot</h2>
+    <p class="sum" id="csum"></p>
+    <form id="form" novalidate>
+      <div class="step">1. Choose how to pay</div>
+      <div id="opts"></div>
+      <div class="step">2. Your details</div>
+      <label class="field"><span>Full name</span><input id="fname" autocomplete="name" required></label>
+      <label class="field"><span>Email</span><input id="femail" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Mobile</span><input id="fphone" type="tel" autocomplete="tel"></label>
+      <div class="total"><span>Total today</span><b id="ftotal">$0</b></div>
+      <div class="err" id="ferr"></div>
+      <button class="book pay" id="fpay" type="submit">Continue</button>
+      <div class="msg" id="fmsg"></div>
+    </form>
+  </div>
+</div>
+
+<script>
+{
+const SB_URL = 'https://iypzxiwqxqbgjtlvvjbx.supabase.co';
+const SB_KEY = 'sb_publishable_pGkYCEEpCay3d1BRUnAqAQ_aAf-G5es';
+const TZ = 'Australia/Sydney';
+const LOCATION = '2/11 Westland Place, West Ballina';
+const SHORT_LOCATION = '2/11 Westland Place';
+const TEACHER = 'Selin Ebeci';
+/* Selin's portrait (from the Bloom website), inlined so it shows wherever the timetable is embedded. */
+const TEACHER_PHOTO = 'data:image/webp;base64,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';
+
+/* Fallback copy of the timetable, used only if the live database can't be reached. */
+const STYLES = {
+  vinyasa:['Vinyasa','Technical, alignment-focused flow; poses broken down before you flow, with deliberate breathing (pranayama).'],
+  hatha:['Hatha','Steadier pace, classic postures held longer; the style taught in workshops.'],
+  yin:['Yin','Quiet, floor-based, long-held supported poses that target the fascia.'],
+  'chair-yoga':['Chair Yoga','Gentle yoga with a chair, seated or standing; for anyone who finds the floor hard.'],
+  pilates:['Pilates','Mindful core strength, stability and posture.'],
+  qigong:['Qigong','']
+};
+const SERIES = [[1,'17:30',60,'vinyasa'],[2,'07:00',60,'vinyasa'],[2,'12:30',45,'chair-yoga'],[3,'07:00',45,'pilates'],
+  [3,'17:30',60,'vinyasa'],[4,'07:00',45,'qigong'],[4,'12:30',45,'vinyasa'],[6,'07:00',75,'vinyasa'],[6,'08:30',60,'vinyasa'],
+  [0,'07:00',75,'vinyasa'],[0,'08:30',60,'vinyasa'],[0,'16:00',60,'yin']];
+const FALLBACK_PRODUCTS = [
+  {slug:'first-class-free',name:'First Class Free',description:'Your first class at Bloom is on us.',kind:'intro_offer',price_cents:0,credits:1,one_per_student:true,applies_to:['class']},
+  {slug:'drop-in',name:'Drop In',description:'One class.',kind:'drop_in',price_cents:2500,credits:1,applies_to:['class']},
+  {slug:'5-class-pass',name:'5 Class Pass',description:'$19 a class.',kind:'class_pass',price_cents:9500,credits:5,applies_to:['class']},
+  {slug:'unlimited',name:'Unlimited',description:'Best value. Billed weekly.',kind:'membership',price_cents:3400,billing_interval:'week',applies_to:['class']}];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
+const fmt = (d, o) => new Intl.DateTimeFormat('en-AU', {timeZone: TZ, ...o}).format(d);
+const ymd = d => fmt(d, {year:'numeric', month:'2-digit', day:'2-digit'}).split('/').reverse().join('-');
+/* List view time, e.g. "7 AM" or "5:30 PM". */
+const clock = d => fmt(d, {hour:'numeric', minute:'2-digit', hour12:true}).replace(':00', '').replace(/\s*(am|pm)/i, (_, m) => ' ' + m.toUpperCase());
+const timeOf = d => fmt(d, {hour:'numeric', minute:'2-digit'}).replace(' ', '').toLowerCase();
+
+let sessions = [], products = FALLBACK_PRODUCTS, spots = {}, live = false;
+let weekStart, filter = 'all', selectedDay = null, current = null;
+
+/* Monday of the week containing date string s (YYYY-MM-DD), as a UTC-noon Date to dodge DST edges. */
+const mondayOf = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x; };
+const key = d => d.toISOString().slice(0, 10);
+
+function fallbackSessions() {
+  const out = [], start = new Date('2027-02-01T12:00:00Z');
+  for (let i = 0; i < 120; i++) {
+    const d = addDays(start, i), dow = d.getUTCDay(), day = key(d), dom = d.getUTCDate();
+    const add = (t, dur, slug, kind, extra) => {
+      const s = new Date(day + 'T' + t + ':00' + (day < '2027-04-04' ? '+11:00' : '+10:00'));
+      out.push({id: day + t + slug, kind, starts_at: s.toISOString(), ends_at: new Date(+s + dur*60000).toISOString(),
+        capacity: 6, class_styles: {slug, name: STYLES[slug][0], description: STYLES[slug][1]}, ...extra});
+    };
+    SERIES.filter(r => r[0] === dow).forEach(r => add(r[1], r[2], r[3], 'class', {}));
+    if (dow === 0 && [1,3].includes(Math.floor((dom - 1) / 7) + 1))
+      add('10:30', 120, 'hatha', 'workshop', {title: 'Hatha Workshop', price_cents: 4000, member_price_cents: 2500});
+  }
+  return out.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+}
+
+async function sb(path, opts = {}) {
+  const r = await fetch(SB_URL + path, {...opts, headers: {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'}});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function load() {
+  const from = new Date().toISOString(), to = new Date(Date.now() + 200*864e5).toISOString();
+  try {
+    const [s, p, sp] = await Promise.all([
+      sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
+      sb('/rest/v1/products?select=slug,name,description,kind,price_cents,credits,billing_interval,one_per_student,applies_to&is_active=eq.true&order=sort_order'),
+      sb('/rest/v1/rpc/class_spots', {method: 'POST', body: JSON.stringify({p_from: from, p_to: to})})
+    ]);
+    sessions = s; products = p.length ? p : FALLBACK_PRODUCTS; live = true;
+    sp.forEach(r => spots[r.session_id] = r.spots_left);
+  } catch (e) {
+    sessions = fallbackSessions().filter(x => x.ends_at > from);
+  }
+  const first = sessions[0];
+  const today = ymd(new Date());
+  if (first && ymd(new Date(first.starts_at)) > today) {
+    $('notice').hidden = false;
+    $('notice').textContent = 'Bloom opens in February 2027. You can book your first classes now.';
+  }
+  /* Open on today; before the studio opens, jump to the first day with classes. */
+  selectedDay = first && ymd(new Date(first.starts_at)) > today ? ymd(new Date(first.starts_at)) : today;
+  weekStart = mondayOf(selectedDay);
+  render();
+}
+
+const matches = s => filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class');
+
+function render() {
+  const days = [...Array(7)].map((_, i) => addDays(weekStart, i));
+  const inWeek = sessions.filter(s => { const k = ymd(new Date(s.starts_at)); return k >= key(days[0]) && k <= key(days[6]) && matches(s); });
+  const byDay = {};
+  inWeek.forEach(s => (byDay[ymd(new Date(s.starts_at))] ||= []).push(s));
+  $('days').innerHTML = days.map(d => {
+    const k = key(d);
+    return `<button class="day${byDay[k] ? ' has' : ''}${selectedDay === k ? ' on' : ''}" data-d="${k}" aria-pressed="${selectedDay === k}">
+      <small>${d.toLocaleDateString('en-AU', {weekday: 'short', timeZone: 'UTC'})}</small><b>${d.getUTCDate()}</b></button>`;
+  }).join('');
+  const last = sessions[sessions.length - 1];
+  $('prev').disabled = !sessions.length || key(days[0]) <= ymd(new Date(sessions[0].starts_at));
+  $('next').disabled = !last || key(days[6]) >= ymd(new Date(last.starts_at));
+  $('range').textContent = days[0].toLocaleDateString('en-AU', {day: 'numeric', month: 'long', timeZone: 'UTC'}) + ' to ' +
+    days[6].toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+  const shown = days.map(key).filter(k => byDay[k] && selectedDay === k);
+  $('list').innerHTML = shown.length ? shown.map(k => {
+    const d = new Date(k + 'T12:00:00Z');
+    return `<div class="dayhead"><b>${d.toLocaleDateString('en-AU', {weekday: 'long', timeZone: 'UTC'})}</b> ${d.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', timeZone: 'UTC'})}</div>` +
+      byDay[k].map(card).join('');
+  }).join('') : `<div class="empty">No classes on this day${filter !== 'all' ? ' for this style' : ''}. Try another day.</div>`;
+  post();
+}
+
+function card(s) {
+  const st = new Date(s.starts_at), en = new Date(s.ends_at), mins = Math.round((en - st) / 60000);
+  const left = spots[s.id] ?? s.capacity, isW = s.kind === 'workshop';
+  const name = s.title || s.class_styles.name;
+  return `<article class="cls">
+    <img class="avatar" src="${esc(s.teacher_photo || TEACHER_PHOTO)}" alt="${esc(s.teacher_name || TEACHER)}" width="60" height="60">
+    <div class="lines">
+      <h3>${esc(name)}</h3>
+      <p>${clock(st)} · ${mins} min</p>
+      <p>${esc(s.teacher_name || TEACHER)} · ${esc(SHORT_LOCATION)}</p>
+    </div>
+    <div class="side">
+      <button class="book" data-id="${esc(s.id)}" ${left ? '' : 'disabled'}>${left ? 'Book now' : 'Full'}</button>
+    </div>
+  </article>`;
+}
+
+function optionsFor(s) {
+  if (s.kind === 'workshop') return [
+    {slug: 'workshop-member', name: 'Members', description: 'For students with Unlimited or a class pass.', price_cents: s.member_price_cents},
+    {slug: 'workshop', name: 'Non-members', description: '2 hours, max 6 people.', price_cents: s.price_cents}];
+  return products.filter(p => (p.applies_to || ['class']).includes('class'));
+}
+
+function openCheckout(id) {
+  current = sessions.find(s => String(s.id) === id); if (!current) return;
+  const st = new Date(current.starts_at);
+  $('ctitle').textContent = current.title || current.class_styles.name;
+  $('csum').textContent = fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}) + ', ' + timeOf(st) + ' to ' + timeOf(new Date(current.ends_at)) + ' · ' + LOCATION;
+  const opts = optionsFor(current);
+  $('opts').innerHTML = opts.map((p, i) => `<label class="opt">
+      <input type="radio" name="opt" value="${esc(p.slug)}" ${i === (current.kind === 'workshop' ? 1 : 0) ? 'checked' : ''}>
+      <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
+      <div class="amt">${p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
+    </label>`).join('');
+  $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false;
+  total(); $('sheet').classList.add('open'); $('close').focus(); post(700);
+}
+
+function total() {
+  const sel = document.querySelector('input[name=opt]:checked'); if (!sel) return;
+  const p = optionsFor(current).find(x => x.slug === sel.value);
+  $('ftotal').textContent = p.price_cents ? money(p.price_cents) + (p.billing_interval ? ' a ' + p.billing_interval : '') : 'Free';
+  $('fpay').textContent = p.price_cents ? 'Continue to payment' : 'Confirm my free class';
+}
+
+const closeSheet = () => { $('sheet').classList.remove('open'); post(); };
+
+/* Tell a parent page (iframe embed) how tall we are. */
+function post(min) {
+  try { parent.postMessage({bloomTimetableHeight: Math.max(document.documentElement.scrollHeight, min || 0)}, '*'); } catch (e) {}
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.d) { selectedDay = t.dataset.d; render(); }
+  else if (t.id === 'prev' || t.id === 'next') { weekStart = addDays(weekStart, t.id === 'prev' ? -7 : 7);
+    const wk = [...Array(7)].map((_, i) => key(addDays(weekStart, i)));
+    selectedDay = wk.find(k => sessions.some(x => ymd(new Date(x.starts_at)) === k && matches(x))) || wk[0]; render(); }
+  else if (t.classList.contains('more')) { const p = t.previousElementSibling; p.classList.toggle('clip'); t.textContent = p.classList.contains('clip') ? 'Show more' : 'Show less'; post(); }
+  else if (t.dataset.id) openCheckout(t.dataset.id);
+  else if (t.id === 'close') closeSheet();
+});
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('opts').addEventListener('change', total);
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('fname').value.trim(), email = $('femail').value.trim();
+  if (!name || !/^\S+@\S+\.\S+$/.test(email)) { $('ferr').textContent = 'Please add your name and a valid email.'; return; }
+  $('ferr').textContent = '';
+  $('fmsg').style.display = 'block';
+  $('fmsg').textContent = 'Preview only: payments and confirmations are not connected yet, so no booking was made.';
+});
+
+load();
+}
+</script>
+<div class="sheet" id="authSheet" role="dialog" aria-modal="true" aria-labelledby="atitle">
+  <div class="panel">
+    <button class="x" id="aclose" type="button" aria-label="Close">&times;</button>
+    <h2 id="atitle">Welcome to Bloom</h2>
+    <p class="sum">Log in to book faster and see your classes.</p>
+    <button class="google" id="agoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+    <div class="or">or use your email</div>
+    <div class="tabs"><button type="button" id="tabIn" aria-pressed="true">Log in</button><button type="button" id="tabUp" aria-pressed="false">Create account</button></div>
+    <form id="aform" novalidate>
+      <label class="field" id="anameRow" hidden><span>Full name</span><input id="aname" autocomplete="name"></label>
+      <label class="field"><span>Email</span><input id="aemail" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Password</span><input id="apass" type="password" autocomplete="current-password" minlength="8" required></label>
+      <div class="err" id="aerr"></div>
+      <button class="book pay" id="asubmit" type="submit">Log in</button>
+      <button class="link" id="aforgot" type="button">Forgot your password?</button>
+      <div class="msg" id="amsg"></div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+/* Student login: Supabase Auth (email + password, or Google). Google sign-in works once a Google OAuth client is added under Authentication > Providers. */
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+/* Student accounts live in the same bloom-yoga-ballina Supabase project as the timetable. */
+const SB_URL = 'https://iypzxiwqxqbgjtlvvjbx.supabase.co';
+const SB_KEY = 'sb_publishable_pGkYCEEpCay3d1BRUnAqAQ_aAf-G5es';
+const sb = createClient(SB_URL, SB_KEY, {auth: {persistSession: true, detectSessionInUrl: true}});
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mode = 'in', user = null;
+const here = () => location.href.split('#')[0];
+
+function setMode(m) {
+  mode = m;
+  $('tabIn').setAttribute('aria-pressed', m === 'in'); $('tabUp').setAttribute('aria-pressed', m === 'up');
+  $('anameRow').hidden = m !== 'up'; $('aforgot').hidden = m !== 'in';
+  $('apass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('asubmit').textContent = m === 'up' ? 'Create my account' : 'Log in';
+  $('aerr').textContent = ''; $('amsg').style.display = 'none';
+}
+const openAuth = () => { setMode('in'); $('authSheet').classList.add('open'); $('aemail').focus(); };
+const closeAuth = () => $('authSheet').classList.remove('open');
+const say = t => { $('amsg').textContent = t; $('amsg').style.display = 'block'; };
+const nameOf = u => u?.user_metadata?.full_name || u?.user_metadata?.name || '';
+
+function paintBar() {
+  $('authbar').innerHTML = user
+    ? `<span>Hi ${esc(nameOf(user).split(' ')[0] || user.email)}</span><button class="ghost" id="logoutBtn" type="button">Log out</button>`
+    : `<button class="ghost" id="loginBtn" type="button">Log in</button>`;
+}
+/* Fill the checkout details for a logged-in student. */
+function prefill() {
+  if (!user) return;
+  if (!$('fname').value) $('fname').value = nameOf(user);
+  if (!$('femail').value) $('femail').value = user.email || '';
+  if (!$('fphone').value) $('fphone').value = user.user_metadata?.phone || '';
+}
+
+sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintBar(); });
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'loginBtn') openAuth();
+  else if (t.id === 'logoutBtn') await sb.auth.signOut();
+  else if (t.id === 'aclose') closeAuth();
+  else if (t.id === 'tabIn') setMode('in');
+  else if (t.id === 'tabUp') setMode('up');
+  else if (t.dataset.id) setTimeout(prefill, 0);
+  else if (t.id === 'agoogle') {
+    /* Google won't open inside an iframe, so when embedded on the website go full-page for the sign-in. */
+    const framed = window.top !== window;
+    const { data, error } = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: here(), skipBrowserRedirect: framed}});
+    if (error) $('aerr').textContent = 'Google sign-in is not available yet.';
+    else if (framed) window.open(data.url, '_top');
+  } else if (t.id === 'aforgot') {
+    const email = $('aemail').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) { $('aerr').textContent = 'Type your email above first.'; return; }
+    const { error } = await sb.auth.resetPasswordForEmail(email, {redirectTo: here()});
+    $('aerr').textContent = error ? error.message : ''; if (!error) say('Check your inbox for a link to set a new password.');
+  }
+});
+$('authSheet').addEventListener('click', e => { if (e.target.id === 'authSheet') closeAuth(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });
+
+$('aform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('aemail').value.trim(), password = $('apass').value, name = $('aname').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { $('aerr').textContent = 'Please add a valid email.'; return; }
+  if (password.length < 8) { $('aerr').textContent = 'Your password needs at least 8 characters.'; return; }
+  if (mode === 'up' && !name) { $('aerr').textContent = 'Please add your name.'; return; }
+  $('aerr').textContent = ''; $('asubmit').disabled = true;
+  try {
+    if (mode === 'up') {
+      const { data, error } = await sb.auth.signUp({email, password, options: {data: {full_name: name}, emailRedirectTo: here()}});
+      if (error) throw error;
+      if (data.session) closeAuth(); else say('Nearly there. We sent you an email; tap the link in it to finish creating your account.');
+    } else {
+      const { error } = await sb.auth.signInWithPassword({email, password});
+      if (error) throw error;
+      closeAuth();
+    }
+  } catch (err) {
+    $('aerr').textContent = /invalid login/i.test(err.message) ? 'That email and password don\'t match.' : err.message || 'Something went wrong. Please try again.';
+  } finally { $('asubmit').disabled = false; }
+});
+
+/* Password reset links land back here: ask for the new password. */
+sb.auth.onAuthStateChange(async ev => {
+  if (ev !== 'PASSWORD_RECOVERY') return;
+  const pw = prompt('Choose a new password (at least 8 characters)');
+  if (pw && pw.length >= 8) await sb.auth.updateUser({password: pw});
+});
+</script>
+</body>
+</html>
