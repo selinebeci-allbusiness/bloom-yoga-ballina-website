@@ -14,7 +14,7 @@
    PICTURE: the class list itself, with large hanging times.
    COLOUR and TYPE: Bloom palette (cream ground, terracotta actions, olive-charcoal ink); Georgia-style serif headings, clean sans body.
    LAYOUT: modest title, week strip, style filter, then the list; checkout opens as a sheet with the package options. */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
   --bg:light-dark(#F4EDE2,#2b2924);--card:light-dark(#fffaf3,#35322b);--ink:light-dark(#33312A,#F4EDE2);
   --soft:light-dark(#504D42,#d9d1c4);--muted:light-dark(#6f6a5c,#b9b1a3);--line:light-dark(#e3d8c8,#4a463c);
   --tc:light-dark(#A94F2C,#d9825f);--tcInk:light-dark(#F4EDE2,#2b2924);--blush:light-dark(#E7C6BD,#5a4038);
@@ -65,9 +65,9 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .book:disabled{background:var(--line);border-color:var(--line);color:var(--muted);cursor:default}
 .spots{font-size:13px;color:var(--soft);white-space:nowrap}.spots.low{color:var(--tc)}
 .empty{background:var(--card);border-radius:4px;padding:28px;text-align:center;color:var(--soft)}
-.sheet{position:fixed;inset:0;background:rgba(30,28,24,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{position:fixed;inset:0;background:rgba(244,237,226,.82);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .sheet.open{display:flex}
-.panel{background:var(--bg);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:8px 8px 0 0;padding:22px max(4vw,18px) 28px}
+.panel{background:var(--bg);border:1px solid var(--blush);box-shadow:0 12px 40px rgba(80,77,66,.18);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:8px 8px 0 0;padding:22px max(4vw,18px) 28px}
 @media(min-width:640px){.sheet{align-items:center}.panel{border-radius:8px}}
 /* Embedded on a website page (the iframe grows to fit): open sheets at the top, full height. */
 html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{max-height:none;border-radius:8px}html.framed .home{visibility:hidden}
