@@ -61,6 +61,7 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 .pv-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .pv-slot{min-height:44px;border:1.5px solid #E7C6BD;border-radius:4px;background:#FAFBF9;color:#33312A;font:inherit;font-size:15px;cursor:pointer}
 .pv-slot[aria-pressed=true]{border-color:#A94F2C;box-shadow:inset 0 0 0 1px #A94F2C;font-weight:600}
+#pvInDays{flex-wrap:wrap;overflow:visible}
 .pv-empty{font-size:14px;color:#504D42;margin:0}
 .hp-done{background:#FAFBF9;border-radius:4px;padding:18px;line-height:1.6}
 </style>
@@ -138,10 +139,11 @@ body{overflow-x:clip}
         </div>
         <img class="pv-photo" src="/images/selin-blocks-studio.webp" alt="Selin smiling in a low lunge, forearms resting on two cork blocks, in a bright studio" style="aspect-ratio:4/5;object-position:50% 40%">
       </div>
-      <div id="book" style="flex:1 1 420px;min-width:0;scroll-margin-top:16px;background:#F4EDE2;border-radius:2px;padding:32px 28px;color:#504D42;align-self:stretch">
+      <div id="book" style="flex:1 1 420px;min-width:0;scroll-margin-top:16px;background:#F4EDE2;border-radius:2px;padding:32px 28px;color:#504D42;align-self:flex-start">
         <p style="margin:0 0 8px;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:28px;line-height:1.2;color:#A94F2C">Pick a time that suits you</p>
-        <p style="margin:0 0 20px;line-height:1.6">Private sessions run every day at 7am, 8am, 9am, 12pm, 2pm, 4pm, 5pm and 6pm. Choose single session or the weekly plan, pick your time, and you're booked. Bookings open 7 days ahead.</p>
-        <a class="btn btn-primary" href="#private" data-pass="private-session">See available times</a>
+        <p style="margin:0 0 20px;line-height:1.6">Choose a day and a time below, then single session or the weekly plan. Sessions are 60 minutes, and bookings open 7 days ahead.</p>
+        <div class="pv-days" id="pvInDays" role="group" aria-label="Day"></div>
+        <div class="pv-slots" id="pvInSlots" role="group" aria-label="Time"><p class="pv-empty">Loading times…</p></div>
       </div>
       </div>
     </div>
@@ -309,7 +311,9 @@ async function loadSlots() {
   slots = (rows.data || []).filter(r => (left[r.id] ?? r.capacity) > 0);
   paintSlots();
 }
+let inDay = null;
 function paintSlots() {
+  paintInline();
   const days = [];
   for (let i = 0; i < 8; i++) days.push(dayKey(Date.now() + i * 864e5));
   const byDay = k => slots.filter(x => dayKey(x.starts_at) === k);
@@ -324,6 +328,23 @@ function paintSlots() {
     ? list.map(x => `<button type="button" class="pv-slot" data-slot="${esc(x.id)}" aria-pressed="${x.id === pickedSlot}">${esc(fmtT(x.starts_at, {hour: 'numeric', minute: '2-digit'}).replace(':00', '').replace(/\s/g, ''))}</button>`).join('')
     : '<p class="pv-empty">No times are free in the next 7 days. Please email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will find one.</p>';
 }
+/* The same times shown on the page itself: tapping one opens the checkout with it chosen. */
+function paintInline() {
+  const days = [];
+  for (let i = 0; i < 8; i++) days.push(dayKey(Date.now() + i * 864e5));
+  const byDay = k => slots.filter(x => dayKey(x.starts_at) === k);
+  if (!inDay || !byDay(inDay).length) inDay = days.find(k => byDay(k).length) || days[0];
+  $('pvInDays').innerHTML = days.map(k => {
+    const d = k + 'T12:00:00+11:00', n = byDay(k).length;
+    return `<button type="button" class="pv-day" data-day="${k}" aria-pressed="${k === inDay}" ${n ? '' : 'disabled'}>${fmtT(d, {weekday: 'short'})}<b>${fmtT(d, {day: 'numeric'})}</b></button>`;
+  }).join('');
+  const list = byDay(inDay);
+  $('pvInSlots').innerHTML = list.length
+    ? list.map(x => `<button type="button" class="pv-slot" data-slot="${esc(x.id)}">${esc(fmtT(x.starts_at, {hour: 'numeric', minute: '2-digit'}).replace(':00', '').replace(/\s/g, ''))}</button>`).join('')
+    : '<p class="pv-empty">No times are free in the next 7 days. Please email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will find one.</p>';
+}
+$('pvInDays').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { inDay = b.dataset.day; paintInline(); } });
+$('pvInSlots').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) open(passOf() && passOf() !== 'mine' ? passOf() : 'private-session', b.dataset.slot, inDay); });
 $('pvDays').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { pickedDay = b.dataset.day; paintSlots(); } });
 $('pvSlots').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) { pickedSlot = b.dataset.slot; paintSlots(); $('hpErr').textContent = ''; } });
 
@@ -476,6 +497,7 @@ function done(res, note) {
 }
 
 setMode('up');
+loadSlots();
 user = (await sb.auth.getSession()).data.session?.user || null; paintWho();
 /* Back from Google sign-in: reopen the window with their choice. */
 const resume = sessionStorage.getItem('bloomPrivateResume');
