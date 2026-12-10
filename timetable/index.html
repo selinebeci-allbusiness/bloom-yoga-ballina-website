@@ -202,6 +202,8 @@ const FALLBACK_PRODUCTS = [
   {slug:'unlimited',name:'Unlimited',description:'Best value. Billed weekly.',kind:'membership',price_cents:3400,billing_interval:'week',applies_to:['class']}];
 
 const $ = id => document.getElementById(id);
+const HOLIDAY = new URLSearchParams(location.search).get('pass') === 'holiday' || sessionStorage.getItem('bloomHoliday') === '1';
+if (HOLIDAY) sessionStorage.setItem('bloomHoliday', '1');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
 const fmt = (d, o) => new Intl.DateTimeFormat('en-AU', {timeZone: TZ, ...o}).format(d);
@@ -351,7 +353,8 @@ function optionsFor(s) {
   }
   const mine = (window.bloomStatus || {}).classPkg;
   const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
-  return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class')));
+  /* Holiday passes are for visitors: only offered when they arrive from the Holiday Pass page (?pass=holiday). */
+  return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class') && (HOLIDAY || !/^holiday-/.test(p.slug))));
 }
 
 function paintOpts() {
