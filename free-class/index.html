@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<style>.tt-frame{display:block;width:100%;height:900px;border:0;background:#F4EDE2;border-radius:2px}</style>
 <title>Your First Class Free | Bloom Yoga Ballina</title>
 <meta name="description" content="Your first yoga class at Bloom Yoga Ballina is free. Boutique classes of 6 at 2/11 Westland Place, West Ballina NSW. Book your free class online.">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png"><link rel="icon" type="image/png" sizes="512x512" href="/images/favicon-512.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -96,17 +97,25 @@ body{overflow-x:clip}
             <li>Confirm your booking. There's nothing to pay, and we'll see you on the mat.</li>
           </ol>
         </div>
-        <a class="btn btn-primary" href="/timetable/" style="margin-top:24px">Book My Free Class</a>
+        <a class="btn btn-primary" href="#book" style="margin-top:24px">Book My Free Class</a>
         <p style="margin:16px 0 0;font-size:16px">Boutique classes of 6 · 2/11 Westland Place, West Ballina</p>
         <img class="pv-photo" src="/images/class-seated-twist.webp" alt="Selin leading a small class in a seated twist, students of different ages on their mats with cork blocks in a bright studio" style="aspect-ratio:4/5;object-position:50% 50%">
       </div>
       <div id="book" style="flex:1 1 420px;min-width:0;scroll-margin-top:16px">
-        <div style="background:#F4EDE2;border-radius:2px;padding:40px 32px;display:flex;flex-direction:column;gap:16px">
-          <h2 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2;color:#A94F2C">Pick your class</h2>
-          <p style="margin:0;font-size:16px;line-height:1.6">Our timetable shows every class and how many spots are left. Sign in with Google or your email, or book as a guest, and choose <strong>First Class Free</strong> when you book.</p>
-          <a class="btn btn-primary" href="/timetable/" style="align-self:flex-start">Book My Free Class</a>
-          <p style="margin:0;font-size:15px;line-height:1.5">Already booked? See or cancel your classes in <a href="/account/" style="color:#33312A;text-underline-offset:3px">My Account</a>.</p>
-        </div>
+        <iframe id="timetable" class="tt-frame" src="/timetable/" title="Bloom Yoga Ballina class timetable"></iframe>
+        <p style="margin:8px 0 0;font-size:14px;line-height:1.5">Timetable not loading? <a href="/timetable/" style="color:#33312A;text-underline-offset:3px">Open it on its own page</a>.</p>
+        <script>
+          /* The timetable tells us how tall it is, so the page scrolls as one and Book Now opens in view. */
+          (function () {
+            var f = document.getElementById('timetable'), wasOpen = false;
+            addEventListener('message', function (e) {
+              if (e.origin !== location.origin || !e.data || !e.data.bloomTimetableHeight) return;
+              f.style.height = Math.max(600, e.data.bloomTimetableHeight) + 'px';
+              if (e.data.bloomSheetOpen && !wasOpen) f.scrollIntoView({behavior: 'smooth', block: 'start'});
+              wasOpen = !!e.data.bloomSheetOpen;
+            });
+          })();
+        </script>
       </div>
       </div>
     </div>
@@ -121,7 +130,7 @@ body{overflow-x:clip}
           <li class="pv-card" style="border-top:6px solid #A94F2C">
             <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:40px;line-height:1;color:#A94F2C">1</p>
             <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:26px;line-height:1.2;color:#33312A">Choose your class</h3>
-            <p style="margin:0;font-size:16px;line-height:1.6">Pick any class on our <a href="/timetable/" style="color:#33312A;text-underline-offset:3px">timetable</a>. Your first class is free, so there is nothing to pay.</p>
+            <p style="margin:0;font-size:16px;line-height:1.6">Pick any class on the timetable on this page. Your first class is free, so there is nothing to pay.</p>
           </li>
           <li class="pv-card" style="border-top:6px solid #A2AEA0">
             <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:40px;line-height:1;color:#A94F2C">2</p>

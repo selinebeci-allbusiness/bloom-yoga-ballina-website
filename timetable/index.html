@@ -69,6 +69,8 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .sheet.open{display:flex}
 .panel{background:var(--bg);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:8px 8px 0 0;padding:22px max(4vw,18px) 28px}
 @media(min-width:640px){.sheet{align-items:center}.panel{border-radius:8px}}
+/* Embedded on a website page (the iframe grows to fit): open sheets at the top, full height. */
+html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{max-height:none;border-radius:8px}html.framed .home{visibility:hidden}
 .panel h2{font-size:26px;margin:0 0 4px;color:var(--tc)}
 .x{float:right;width:44px;height:44px;border:0;background:var(--card);border-radius:50%;font-size:20px;color:var(--ink);cursor:pointer}
 .sum{color:var(--soft);margin:0 0 18px;font-size:15px}
@@ -437,7 +439,18 @@ const closeSheet = () => { closePay(); $('sheet').classList.remove('open'); post
 
 /* Tell a parent page (iframe embed) how tall we are. */
 function post(min) {
-  try { parent.postMessage({bloomTimetableHeight: Math.max(document.documentElement.scrollHeight, min || 0)}, '*'); } catch (e) {}
+  if (window.top === window) return;
+  const open = document.querySelector('.sheet.open .panel');
+  const need = open ? open.offsetTop + open.scrollHeight + 32 : 0;
+  try { parent.postMessage({bloomTimetableHeight: Math.max(document.documentElement.scrollHeight, min || 0, need), bloomSheetOpen: !!open}, location.origin); } catch (e) {}
+}
+if (window.top !== window) {
+  document.documentElement.classList.add('framed');
+  addEventListener('DOMContentLoaded', () => {
+    new MutationObserver(() => post()).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class', 'hidden']});
+    const ro = new ResizeObserver(() => post());
+    ro.observe(document.body); document.querySelectorAll('.panel').forEach(x => ro.observe(x));
+  });
 }
 
 document.addEventListener('click', e => {
