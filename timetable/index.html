@@ -151,7 +151,7 @@ html.free-only #payStep,html.free-only #opts{display:none}
         <b>Where are you based?</b>
         <label><input type="radio" name="where" value="local"> I am local to Ballina or surrounding suburbs.</label>
         <label><input type="radio" name="where" value="visiting"> I am on a holiday, temporarily visiting the area.</label>
-        <div class="away" id="away" hidden>The First Class Free package is only for locals. If you are visiting, either go to the <a href="/holiday-pass">Holiday Pass</a> package options in the main menu or choose a <button type="button" id="toDropIn">Drop In</button> on this page.</div>
+        <div class="away" id="away" hidden><span id="awayAll">The First Class Free package is only for locals. If you are visiting, either go to the <a href="/holiday-pass">Holiday Pass</a> package options in the main menu or choose a <button type="button" id="toDropIn">Drop In</button> on this page.</span><span id="awayFree" hidden>The First Class Free package is only for locals. If you are visiting, have a look at our <a href="/holiday-pass">Holiday Pass page</a>: there are holiday passes and a single Drop In there for you.</span></div>
       </div>
       <div id="rest">
       <div class="step" id="detailsStep">2. Your details</div>
@@ -211,7 +211,7 @@ if (HOLIDAY) sessionStorage.setItem('bloomHoliday', '1');
 /* The Free Class page shows the timetable with First Class Free only: Book Now goes straight to the location question and details. */
 const FREE_ONLY = new URLSearchParams(location.search).get('offer') === 'free';
 if (FREE_ONLY) document.documentElement.classList.add('free-only');
-addEventListener('DOMContentLoaded', () => { if (FREE_ONLY) $('detailsStep').textContent = 'Your details'; });
+addEventListener('DOMContentLoaded', () => { if (FREE_ONLY) { $('detailsStep').textContent = 'Your details'; $('awayAll').hidden = true; $('awayFree').hidden = false; } });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
 const fmt = (d, o) => new Intl.DateTimeFormat('en-AU', {timeZone: TZ, ...o}).format(d);
@@ -455,6 +455,8 @@ function post(min) {
 }
 if (window.top !== window) {
   document.documentElement.classList.add('framed');
+  /* Links inside the embedded timetable (Holiday Pass, My Account...) open the real page, not inside the frame. */
+  document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a && !a.target) a.target = '_top'; }, true);
   addEventListener('DOMContentLoaded', () => {
     new MutationObserver(() => post()).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class', 'hidden']});
     const ro = new ResizeObserver(() => post());
