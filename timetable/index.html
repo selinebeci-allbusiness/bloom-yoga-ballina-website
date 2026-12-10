@@ -620,6 +620,7 @@ async function bookWithMine() {
 /* First Class Free: no payment, so book the spot straight away. */
 const FREE_ERRORS = {
   FREE_CLASS_USED: 'You have already had your free class with us. Choose a Drop In or another package to book this class.',
+  FREE_CLASS_NOT_ELIGIBLE: 'The First Class Free is only for people new to Bloom. As you have been with us before, please choose a Drop In or another package to book this class.',
   ALREADY_BOOKED: 'You are already booked into this class.',
   CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
   CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
@@ -684,6 +685,7 @@ async function bookFree(name, email, phone) {
       return;
     }
     $('ferr').textContent = FREE_ERRORS[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
+    if (FREE_ONLY && err.message === 'FREE_CLASS_NOT_ELIGIBLE') $('ferr').innerHTML = 'The First Class Free is only for people new to Bloom. As you have been with us before, <a href="/timetable/" target="_top">see all classes and packages</a> to book this one.';
     if (FREE_ONLY && err.message === 'FREE_CLASS_USED') $('ferr').innerHTML = 'You have already had your free class with us. <a href="/timetable/" target="_top">See all classes and packages</a> to book this one.';
   }
 }
