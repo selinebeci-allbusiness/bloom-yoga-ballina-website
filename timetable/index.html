@@ -144,6 +144,7 @@ html.free-only #payStep,html.free-only #opts{display:none}
     <h2 id="ctitle">Book your spot</h2>
     <p class="sum" id="csum"></p>
     <form id="form" novalidate>
+      <p class="wsinfo" id="passnote" hidden></p>
       <div class="step" id="payStep">1. Choose how to pay</div>
       <div id="opts"></div>
       <p class="wsinfo" id="wsinfo" hidden></p>
@@ -351,6 +352,22 @@ function card(s) {
 
 /* Workshop prices depend on what the logged-in student has (set by the login script as window.bloomStatus):
    an active class pass can cover it with 2 classes; Unlimited members and class pass holders pay the member price; everyone else the full price. */
+function pkgFor(s) {
+  const st = window.bloomStatus;
+  if (!st || !s) return null;
+  return st.pkgAt ? st.pkgAt(new Date(s.starts_at).toISOString()) : st.classPkg;
+}
+/* Logged in with a Holiday Pass that doesn't cover this class's day: say so above the options. */
+function paintPassNote() {
+  const st = window.bloomStatus, s = current, n = $('passnote');
+  const h = st && s && s.kind === 'class' && !pkgFor(s) ? (st.holidays || [])[0] : null;
+  n.hidden = !h;
+  if (h) {
+    const last = new Date(new Date(h.expires_at) - 1);
+    n.innerHTML = `<b>Your ${esc(h.products.name)} runs from ${esc(st.day(h.starts_at))} to ${esc(st.day(last))}.</b> It doesn't cover this class on ${esc(fmt(new Date(s.starts_at), {weekday: 'long', day: 'numeric', month: 'long'}))}, so please choose an option below, or pick a class within your pass dates.`;
+  }
+}
+
 function optionsFor(s) {
   if (s.kind === 'workshop') {
     const st = window.bloomStatus || {};
@@ -363,13 +380,14 @@ function optionsFor(s) {
       : [pay];
   }
   if (FREE_ONLY) { const f = products.find(p => p.slug === 'first-class-free'); if (f) return [f]; }
-  const mine = (window.bloomStatus || {}).classPkg;
+  const mine = pkgFor(s);
   const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
   /* Holiday passes are for visitors: only offered when they arrive from the Holiday Pass page (?pass=holiday). */
   return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class') && (HOLIDAY || !/^holiday-/.test(p.slug))));
 }
 
 function paintOpts() {
+  paintPassNote();
   const opts = optionsFor(current);
   $('opts').innerHTML = opts.map((p, i) => `<label class="opt">
       <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
@@ -397,7 +415,7 @@ function openCheckout(id) {
   paintOpts(); $('sheet').classList.add('open'); $('close').focus(); post(700);
   document.dispatchEvent(new Event('bloom:checkout'));
   /* Logged in with a pass or membership that covers classes: book straight away, no package choice. */
-  const mine = (window.bloomStatus || {}).classPkg;
+  const mine = pkgFor(current);
   if (current.kind === 'class' && mine) quickBook(mine);
 }
 
@@ -424,7 +442,7 @@ function total() {
   const sel = document.querySelector('input[name=opt]:checked'); if (!sel) return;
   const p = optionsFor(current).find(x => x.slug === sel.value);
   $('ftotal').textContent = p.price_cents ? money(p.price_cents) + (p.billing_interval ? ' a ' + p.billing_interval : '') : 'Free';
-  $('ftotal').textContent = p.own ? 'Included in your ' + (window.bloomStatus?.classPkg?.name || 'package') : p.pass ? '2 classes from your pass' : $('ftotal').textContent;
+  $('ftotal').textContent = p.own ? 'Included in your ' + (pkgFor(current)?.name || 'package') : p.pass ? '2 classes from your pass' : $('ftotal').textContent;
   $('fpay').textContent = p.own ? 'Book this class' : p.pass ? 'Book with my pass' : p.price_cents ? 'Continue to payment' : 'Confirm my free class';
   localCheck();
 }
@@ -800,9 +818,23 @@ async function loadStatus() {
     const classPkg = unlimited ? {name: 'Unlimited membership', detail: 'Included in your membership.'}
       : timed ? {name: timed.products.name, detail: 'Unlimited classes until ' + day(timed.expires_at) + '.'}
       : counted[0] ? {name: counted[0].products.name, detail: 'You have ' + (counted[0].credits_total - counted[0].credits_used) + ' left.'} : null;
+    /* Each class is checked against the pass dates: a pass only counts if it covers that class's start time. */
+    const t = d => new Date(d).getTime();
+    const covers = (x, at) => x.credits_total == null
+      ? (!x.starts_at || t(x.starts_at) <= t(at)) && (!x.expires_at || t(at) < t(x.expires_at))
+      : x.credits_used < x.credits_total && (!x.expires_at || t(at) < t(x.expires_at));
+    const pkgAt = at => {
+      if (unlimited) return classPkg;
+      const ts = usable.filter(x => x.credits_total == null && covers(x, at));
+      if (ts[0]) return {name: ts[0].products.name, detail: 'Unlimited classes until ' + day(new Date(new Date(ts[0].expires_at) - 1)) + '.'};
+      const c = usable.filter(x => x.credits_total != null && covers(x, at));
+      return c[0] ? {name: c[0].products.name, detail: 'You have ' + (c[0].credits_total - c[0].credits_used) + ' left.'} : null;
+    };
+    /* Holiday passes still to come or running, for the note when one doesn't cover the chosen day. */
+    const holidays = usable.filter(x => x.credits_total == null && /^holiday-/.test(x.products?.slug || ''));
     /* Class pass holders (5 Class Pass, holiday passes) get the member workshop price. */
     const passHolder = usable.some(x => x.products?.kind === 'class_pass' && (x.credits_total == null || x.credits_used < x.credits_total));
-    window.bloomStatus = {unlimited, passHolder, passLeft: passes[0]?.left || 0, passName: passes[0]?.name, classPkg};
+    window.bloomStatus = {unlimited, passHolder, passLeft: passes[0]?.left || 0, passName: passes[0]?.name, classPkg, pkgAt, holidays, day};
   }
   document.dispatchEvent(new Event('bloom:status'));
 }
