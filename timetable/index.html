@@ -102,6 +102,13 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .who.in{display:flex;justify-content:space-between;align-items:center;gap:10px}.who.in p{margin:0}
 .guest{font-size:14px;color:var(--muted);margin:4px 0 10px}
 [hidden]{display:none!important}
+.local{background:var(--card);border-radius:4px;padding:14px;margin:4px 0 8px}
+.local b{display:block;font-weight:600;margin-bottom:6px}
+.local label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;font-size:15px}
+.local input{width:20px;height:20px;accent-color:var(--tc);margin:2px 0 0;flex:none}
+.away{background:var(--blush);border-radius:4px;padding:12px 14px;margin-top:10px;font-size:15px}
+.away a,.away button{color:var(--ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer}
+.blocked{opacity:.3;pointer-events:none;user-select:none}
 .link{border:0;background:none;color:var(--tc);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
 </style>
 </head>
@@ -128,6 +135,13 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
     <form id="form" novalidate>
       <div class="step">1. Choose how to pay</div>
       <div id="opts"></div>
+      <div class="local" id="local" hidden>
+        <b>Where are you based?</b>
+        <label><input type="radio" name="where" value="local"> Option 1: I am local to Ballina or surrounding suburbs.</label>
+        <label><input type="radio" name="where" value="visiting"> Option 2: I am on a holiday, temporarily visiting the area.</label>
+        <div class="away" id="away" hidden>The First Class Free package is only for locals. If you are visiting, either go to the <a href="/holiday-pass">Holiday Pass</a> package options in the main menu or choose a <button type="button" id="toDropIn">Drop In</button> on this page.</div>
+      </div>
+      <div id="rest">
       <div class="step">2. Your details</div>
       <div class="who" id="cwho"></div>
       <p class="guest" id="cguest">Or book as a guest:</p>
@@ -138,6 +152,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
       <div class="err" id="ferr"></div>
       <button class="book pay" id="fpay" type="submit">Continue</button>
       <div class="msg" id="fmsg"></div>
+      </div>
     </form>
   </div>
 </div>
@@ -305,6 +320,7 @@ function openCheckout(id) {
       <div class="amt">${p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
     </label>`).join('');
   $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false;
+  document.querySelectorAll('input[name=where]').forEach(r => r.checked = false);
   total(); $('sheet').classList.add('open'); $('close').focus(); post(700);
   document.dispatchEvent(new Event('bloom:checkout'));
 }
@@ -314,6 +330,20 @@ function total() {
   const p = optionsFor(current).find(x => x.slug === sel.value);
   $('ftotal').textContent = p.price_cents ? money(p.price_cents) + (p.billing_interval ? ' a ' + p.billing_interval : '') : 'Free';
   $('fpay').textContent = p.price_cents ? 'Continue to payment' : 'Confirm my free class';
+  localCheck();
+}
+
+/* First Class Free is for locals only: ask, and block the rest of the form for visitors. */
+function localCheck() {
+  const sel = document.querySelector('input[name=opt]:checked');
+  const free = !!sel && sel.value === 'first-class-free';
+  const where = document.querySelector('input[name=where]:checked')?.value;
+  $('local').hidden = !free;
+  const away = free && where === 'visiting';
+  $('away').hidden = !away;
+  $('rest').classList.toggle('blocked', away);
+  $('rest').inert = away;
+  post();
 }
 
 const closeSheet = () => { $('sheet').classList.remove('open'); post(); };
@@ -336,9 +366,13 @@ document.addEventListener('click', e => {
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('authSheet').classList.contains('open')) closeSheet(); });
 $('opts').addEventListener('change', total);
+$('local').addEventListener('change', localCheck);
+$('toDropIn').addEventListener('click', () => { const d = document.querySelector('input[name=opt][value=drop-in]'); if (d) { d.checked = true; total(); d.focus(); } });
 $('form').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('fname').value.trim(), email = $('femail').value.trim();
+  const freeSel = document.querySelector('input[name=opt]:checked')?.value === 'first-class-free';
+  if (freeSel && !document.querySelector('input[name=where]:checked')) { $('ferr').textContent = 'Please tell us whether you are local or visiting.'; return; }
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) { $('ferr').textContent = 'Please add your name and a valid email.'; return; }
   $('ferr').textContent = '';
   $('fmsg').style.display = 'block';
