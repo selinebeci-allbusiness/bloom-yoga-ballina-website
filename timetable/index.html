@@ -265,7 +265,9 @@ async function load() {
       sb('/rest/v1/products?select=slug,name,description,kind,price_cents,credits,billing_interval,one_per_student,applies_to&is_active=eq.true&is_public=eq.true&order=sort_order'),
       sb('/rest/v1/rpc/class_spots', {method: 'POST', body: JSON.stringify({p_from: from, p_to: to})})
     ]);
-    sessions = s; products = p.length ? p : FALLBACK_PRODUCTS; live = true;
+    /* Today plus the next 6 days (Ballina days). */
+    const lastDay = ymd(new Date(Date.now() + 6 * 864e5));
+    sessions = s.filter(x => ymd(new Date(x.starts_at)) <= lastDay); products = p.length ? p : FALLBACK_PRODUCTS; live = true;
     sp.forEach(r => spots[r.session_id] = r.spots_left);
   } catch (e) {
     sessions = fallbackSessions().filter(x => x.ends_at > from && x.starts_at <= to);
@@ -335,7 +337,7 @@ function sideFor(s, left) {
   }
   if (start + 5 * 60000 <= now) return '<button class="book" disabled>Closed</button>';
   /* Bookings open 7 days before the class starts. */
-  if (start > now + 7 * 864e5) return `<button class="book" disabled title="Bookings open 7 days before the class">Opens ${esc(fmt(new Date(start - 7 * 864e5), {weekday: 'short', day: 'numeric', month: 'short'}))}</button>`;
+  if (ymd(new Date(start)) > ymd(new Date(now + 6 * 864e5))) return `<button class="book" disabled title="Bookings open 7 days before the class">Opens ${esc(fmt(new Date(start - 6 * 864e5), {weekday: 'short', day: 'numeric', month: 'short'}))}</button>`;
   return `<button class="book" data-id="${esc(id)}" ${left ? '' : 'disabled'}>${left ? 'Book now' : 'Full'}</button>`;
 }
 
