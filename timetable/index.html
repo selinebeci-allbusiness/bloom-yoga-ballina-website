@@ -71,6 +71,8 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 @media(min-width:640px){.sheet{align-items:center}.panel{border-radius:8px}}
 /* Embedded on a website page (the iframe grows to fit): open sheets at the top, full height. */
 html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{max-height:none;border-radius:8px}html.framed .topbar{display:none}
+/* Free Class page (?offer=free): First Class Free only, so the package list is hidden. */
+html.free-only #payStep,html.free-only #opts{display:none}
 .panel h2{font-size:26px;margin:0 0 4px;color:var(--tc)}
 .x{float:right;width:44px;height:44px;border:0;background:var(--card);border-radius:50%;font-size:20px;color:var(--ink);cursor:pointer}
 .sum{color:var(--soft);margin:0 0 18px;font-size:15px}
@@ -142,7 +144,7 @@ html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{ma
     <h2 id="ctitle">Book your spot</h2>
     <p class="sum" id="csum"></p>
     <form id="form" novalidate>
-      <div class="step">1. Choose how to pay</div>
+      <div class="step" id="payStep">1. Choose how to pay</div>
       <div id="opts"></div>
       <p class="wsinfo" id="wsinfo" hidden></p>
       <div class="local" id="local" hidden>
@@ -152,7 +154,7 @@ html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{ma
         <div class="away" id="away" hidden>The First Class Free package is only for locals. If you are visiting, either go to the <a href="/holiday-pass">Holiday Pass</a> package options in the main menu or choose a <button type="button" id="toDropIn">Drop In</button> on this page.</div>
       </div>
       <div id="rest">
-      <div class="step">2. Your details</div>
+      <div class="step" id="detailsStep">2. Your details</div>
       <div class="who" id="cwho"></div>
       <p class="guest" id="cguest">Or book as a guest:</p>
       <div id="guestFields">
@@ -206,6 +208,10 @@ const FALLBACK_PRODUCTS = [
 const $ = id => document.getElementById(id);
 const HOLIDAY = new URLSearchParams(location.search).get('pass') === 'holiday' || sessionStorage.getItem('bloomHoliday') === '1';
 if (HOLIDAY) sessionStorage.setItem('bloomHoliday', '1');
+/* The Free Class page shows the timetable with First Class Free only: Book Now goes straight to the location question and details. */
+const FREE_ONLY = new URLSearchParams(location.search).get('offer') === 'free';
+if (FREE_ONLY) document.documentElement.classList.add('free-only');
+addEventListener('DOMContentLoaded', () => { if (FREE_ONLY) $('detailsStep').textContent = 'Your details'; });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
 const fmt = (d, o) => new Intl.DateTimeFormat('en-AU', {timeZone: TZ, ...o}).format(d);
@@ -282,7 +288,7 @@ async function load() {
   }
 }
 
-const matches = s => filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class');
+const matches = s => (!FREE_ONLY || s.kind === 'class') && (filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class'));
 
 function render() {
   const days = [...Array(7)].map((_, i) => addDays(weekStart, i));
@@ -356,6 +362,7 @@ function optionsFor(s) {
          {...pay, name: 'Pay separately', description: pay.description}]
       : [pay];
   }
+  if (FREE_ONLY) { const f = products.find(p => p.slug === 'first-class-free'); if (f) return [f]; }
   const mine = (window.bloomStatus || {}).classPkg;
   const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
   /* Holiday passes are for visitors: only offered when they arrive from the Holiday Pass page (?pass=holiday). */
@@ -675,6 +682,7 @@ async function bookFree(name, email, phone) {
       return;
     }
     $('ferr').textContent = FREE_ERRORS[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
+    if (FREE_ONLY && err.message === 'FREE_CLASS_USED') $('ferr').innerHTML = 'You have already had your free class with us. <a href="/timetable/" target="_top">See all classes and packages</a> to book this one.';
   }
 }
 
