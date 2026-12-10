@@ -200,6 +200,8 @@ const clock = d => fmt(d, {hour:'numeric', minute:'2-digit', hour12:true}).repla
 const timeOf = d => fmt(d, {hour:'numeric', minute:'2-digit'}).replace(' ', '').toLowerCase();
 
 let sessions = [], products = FALLBACK_PRODUCTS, spots = {}, live = false;
+/* Classes the logged-in student has booked (filled by the login script). */
+const booked = new Set();
 let weekStart, filter = 'all', selectedDay = null, current = null;
 
 /* Monday of the week containing date string s (YYYY-MM-DD), as a UTC-noon Date to dodge DST edges. */
@@ -299,7 +301,8 @@ function card(s) {
       <p>${esc(s.teacher_name || TEACHER)} · ${esc(SHORT_LOCATION)}</p>
     </div>
     <div class="side">
-      <button class="book" data-id="${esc(s.id)}" ${left ? '' : 'disabled'}>${left ? 'Book now' : 'Full'}</button>
+      ${booked.has(String(s.id)) ? '<button class="book" disabled>Booked</button>'
+        : `<button class="book" data-id="${esc(s.id)}" ${left ? '' : 'disabled'}>${left ? 'Book now' : 'Full'}</button>`}
     </div>
   </article>`;
 }
@@ -332,6 +335,7 @@ function paintOpts() {
     (window.bloomStatus ? '' : ' <b style="display:inline">Log in below to see your price.</b>');
   total();
 }
+document.addEventListener('bloom:status', () => { booked.clear(); (window.bloomBooked || []).forEach(id => booked.add(String(id))); if (sessions.length) render(); });
 document.addEventListener('bloom:status', () => { if (current && $('sheet').classList.contains('open') && current.kind === 'workshop') paintOpts(); });
 
 function openCheckout(id) {
@@ -417,6 +421,7 @@ async function bookWithPass() {
     await window.bloomBookWithPass(current.id);
     const st = new Date(current.starts_at);
     spots[current.id] = Math.max((spots[current.id] ?? current.capacity) - 1, 0);
+    booked.add(String(current.id));
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
     $('fmsg').innerHTML = `<b>You're booked!</b> See you at ${esc(current.title)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. We used 2 classes from your pass.`;
@@ -442,6 +447,7 @@ async function bookFree(name, email, phone) {
     if (!r.ok) { const er = new Error(body.message || 'ERROR'); er.details = body.details; throw er; }
     const st = new Date(current.starts_at);
     spots[current.id] = Math.max((spots[current.id] ?? current.capacity) - 1, 0);
+    booked.add(String(current.id));
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
     $('fmsg').innerHTML = `<b>You're booked!</b> ${body.rescheduled ? 'We cancelled your earlier free class. ' : ''}See you at ${esc(current.title || current.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. Allow about 5 minutes to park and walk.`;
@@ -561,8 +567,10 @@ document.addEventListener('bloom:checkout', paintWho);
 
 /* What the logged-in student has, for workshop pricing. */
 async function loadStatus() {
-  window.bloomStatus = null;
+  window.bloomStatus = null; window.bloomBooked = [];
   if (user) {
+    const bk = await sb.from('class_bookings').select('session_id').in('status', ['booked', 'attended']);
+    window.bloomBooked = (bk.data || []).map(b => b.session_id);
     const [m, p] = await Promise.all([
       sb.from('memberships').select('status,products(kind)').eq('status', 'active'),
       sb.from('student_passes').select('credits_total,credits_used,expires_at,status,products(name,kind)').eq('status', 'active')
