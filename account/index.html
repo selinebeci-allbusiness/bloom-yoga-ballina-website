@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Account · Bloom Yoga Ballina</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4EDE2,#2b2924);--card:light-dark(#fffaf3,#35322b);--ink:light-dark(#33312A,#F4EDE2);
+  --soft:light-dark(#504D42,#d9d1c4);--muted:light-dark(#6f6a5c,#b9b1a3);--line:light-dark(#e3d8c8,#4a463c);
+  --tc:light-dark(#A94F2C,#d9825f);--tcInk:light-dark(#F4EDE2,#2b2924);--blush:light-dark(#E7C6BD,#5a4038);
+  --euc:light-dark(#A2AEA0,#7c8a7a);--eucSoft:light-dark(#e4e8e1,#3a4139)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Avenir Next","DM Sans",system-ui,sans-serif}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;color:var(--tc)}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 48px}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:15px;color:var(--soft)}
+.home{margin-right:auto;color:var(--tc);text-decoration:none;font-weight:500}
+.ghost{background:none;color:var(--tc);border:1.5px solid var(--tc);border-radius:4px;padding:0 16px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
+.book{background:var(--tc);color:var(--tcInk);border:0;border-radius:4px;padding:0 20px;font:inherit;font-weight:500;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 6px}
+.lead{margin:0 0 26px;color:var(--soft)}
+h2{font-size:24px;margin:30px 0 10px}
+.card{background:var(--card);border-radius:4px;padding:16px 18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:14px;align-items:center}
+.card b{display:block;font-weight:600}.card span{color:var(--soft);font-size:15px}
+.tag{font-size:13px;background:var(--eucSoft);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.empty{background:var(--card);border-radius:4px;padding:18px;color:var(--soft)}
+.empty a{color:var(--tc)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar"><a class="home" href="/">&#8249; Bloom Yoga Ballina</a><a class="ghost" href="/timetable/">Timetable</a><button class="ghost" id="logout" type="button" hidden>Log out</button></div>
+  <h1>My Account</h1>
+  <p class="lead" id="lead">Loading your account…</p>
+  <div id="out"></div>
+</main>
+<script type="module">
+/* My Account: reads only the logged-in student's own rows (enforced by the database's row level security). */
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const sb = createClient('https://iypzxiwqxqbgjtlvvjbx.supabase.co', 'sb_publishable_pGkYCEEpCay3d1BRUnAqAQ_aAf-G5es');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ = 'Australia/Sydney';
+const when = (iso, o) => new Intl.DateTimeFormat('en-AU', {timeZone: TZ, ...o}).format(new Date(iso));
+const day = iso => when(iso, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+const time = iso => when(iso, {hour: 'numeric', minute: '2-digit'}).replace(' ', '').toLowerCase();
+const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
+const card = (title, sub, tag) => `<div class="card"><div><b>${esc(title)}</b><span>${esc(sub)}</span></div>${tag ? `<span class="tag">${esc(tag)}</span>` : ''}</div>`;
+const section = (title, items, empty) => `<h2>${title}</h2>` + (items.length ? items.join('') : `<div class="empty">${empty}</div>`);
+
+$('logout').onclick = async () => { await sb.auth.signOut(); location.href = '/timetable/'; };
+
+async function load() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    $('lead').textContent = 'Log in to see your classes and packages.';
+    $('out').innerHTML = '<a class="book" href="/timetable/#login">Member Login</a>';
+    return;
+  }
+  $('logout').hidden = false;
+  const { data: student } = await sb.from('students').select('id,first_name,last_name,email').eq('user_id', session.user.id).maybeSingle();
+  if (!student) {
+    $('lead').textContent = 'Signed in as ' + session.user.email + '.';
+    $('out').innerHTML = '<div class="empty">Your account is nearly ready. If you created it with an email and password, tap the link in the email we sent you, then come back here.</div>';
+    return;
+  }
+  $('lead').textContent = 'Hi ' + (student.first_name || '') + '. Here are your packages and classes.';
+  const [mem, passes, bookings] = await Promise.all([
+    sb.from('memberships').select('id,product_id,status,started_at,current_period_end,paused_until').order('started_at', {ascending: false}),
+    sb.from('student_passes').select('id,product_id,credits_total,credits_used,starts_at,expires_at,status').order('starts_at', {ascending: false}),
+    sb.from('class_bookings').select('id,session_id,status,paid_with').neq('status', 'canceled')
+  ]);
+  const ids = [...new Set([...(mem.data || []), ...(passes.data || [])].map(x => x.product_id))];
+  const sids = (bookings.data || []).map(b => b.session_id);
+  const [prods, sess] = await Promise.all([
+    ids.length ? sb.from('products').select('id,name,price_cents,billing_interval').in('id', ids) : {data: []},
+    sids.length ? sb.from('class_sessions').select('id,starts_at,ends_at,title,class_styles(name)').in('id', sids) : {data: []}
+  ]);
+  const P = Object.fromEntries((prods.data || []).map(p => [p.id, p]));
+  const S = Object.fromEntries((sess.data || []).map(s => [s.id, s]));
+  const now = new Date().toISOString();
+
+  const memberships = (mem.data || []).filter(m => m.status !== 'canceled').map(m => {
+    const p = P[m.product_id] || {name: 'Membership'};
+    const price = p.price_cents ? money(p.price_cents) + (p.billing_interval ? ' a ' + p.billing_interval : '') : '';
+    const sub = [price, 'since ' + day(m.started_at), m.current_period_end ? 'renews ' + day(m.current_period_end) : ''].filter(Boolean).join(' · ');
+    return card(p.name, sub, m.status === 'active' ? 'Active' : m.status);
+  });
+  const active = (passes.data || []).filter(x => x.status === 'active' && (!x.expires_at || x.expires_at > now)).map(x => {
+    const p = P[x.product_id] || {name: 'Class pass'};
+    const left = x.credits_total == null ? 'Unlimited classes' : (x.credits_total - x.credits_used) + ' of ' + x.credits_total + ' classes left';
+    return card(p.name, [left, x.expires_at ? 'until ' + day(x.expires_at) : ''].filter(Boolean).join(' · '), 'Active');
+  });
+  const rows = (bookings.data || []).map(b => ({b, s: S[b.session_id]})).filter(r => r.s);
+  const name = s => s.title || s.class_styles?.name || 'Class';
+  const upcoming = rows.filter(r => r.s.starts_at >= now && r.b.status === 'booked').sort((a, b) => a.s.starts_at.localeCompare(b.s.starts_at))
+    .map(({s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at) + ' to ' + time(s.ends_at), 'Booked'));
+  const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
+    .map(({s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at), 'Attended'));
+
+  $('out').innerHTML =
+    section('Upcoming classes', upcoming, 'No classes booked yet. <a href="/timetable/">Book a class</a>.') +
+    section('Memberships', memberships, 'No membership yet.') +
+    section('Active packages', active, 'No active packages.') +
+    section('Past classes', past, 'Your attended classes will show here.');
+}
+load().catch(() => { $('lead').textContent = 'Sorry, your account could not be loaded. Please try again soon.'; });
+</script>
+</body>
+</html>

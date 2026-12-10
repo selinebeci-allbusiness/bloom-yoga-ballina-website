@@ -463,7 +463,7 @@ const nameOf = u => u?.user_metadata?.full_name || u?.user_metadata?.name || '';
 
 function paintBar() {
   $('authbar').innerHTML = user
-    ? `<span>Hi ${esc(nameOf(user).split(' ')[0] || user.email)}</span><button class="ghost" id="logoutBtn" type="button">Log out</button>`
+    ? `<span>Hi ${esc(nameOf(user).split(' ')[0] || user.email)}</span><a class="ghost" href="/account/" style="text-decoration:none;display:inline-flex;align-items:center">My Account</a><button class="ghost" id="logoutBtn" type="button">Log out</button>`
     : `<button class="ghost" id="loginBtn" type="button">Log in</button>`;
 }
 /* Fill the checkout details for a logged-in student. */
