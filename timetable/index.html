@@ -378,8 +378,31 @@ function openCheckout(id) {
   closePay(); $('paydone').style.display = 'none';
   $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false; lastChanceOk = false; rescheduleOk = false;
   document.querySelectorAll('input[name=where]').forEach(r => r.checked = false);
+  $('form').hidden = false;
   paintOpts(); $('sheet').classList.add('open'); $('close').focus(); post(700);
   document.dispatchEvent(new Event('bloom:checkout'));
+  /* Logged in with a pass or membership that covers classes: book straight away, no package choice. */
+  const mine = (window.bloomStatus || {}).classPkg;
+  if (current.kind === 'class' && mine) quickBook(mine);
+}
+
+async function quickBook(mine) {
+  const s = current, st = new Date(s.starts_at);
+  $('form').hidden = true; $('paydone').style.display = 'block';
+  $('paydone').textContent = 'Booking with your ' + mine.name + '…';
+  try {
+    await window.bloomBookWithMine(s.id);
+    spots[s.id] = Math.max((spots[s.id] ?? s.capacity) - 1, 0);
+    booked.add(String(s.id)); render();
+    $('paydone').innerHTML = `<b>You're booked!</b> See you at ${esc(s.title || s.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. We used your ${esc(mine.name)}.`;
+  } catch (err) {
+    if (current !== s) return;
+    /* The pass doesn't cover this one (e.g. expired by then): fall back to the normal choices. */
+    $('paydone').style.display = 'none'; $('form').hidden = false;
+    $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this class.', CLASS_FULL: 'Sorry, this class has just filled up.'})[err.message]
+      || (err.message === 'NO_PACKAGE' ? 'Your ' + mine.name + ' does not cover this class, so please choose another option.' : 'Something went wrong and you are not booked yet. Please try again.');
+  }
+  post();
 }
 
 function total() {
