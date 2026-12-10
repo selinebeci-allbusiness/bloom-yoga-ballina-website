@@ -110,8 +110,8 @@ async function load() {
   const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked', 'no_show'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
     .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at), label(b, s)));
 
-  /* Packages, each with the classes booked on it (tap to open). A package stays active while it can still be used
-     or while a class booked with it is still to come; it moves to Past packages after that. */
+  /* Packages, each with the classes booked on it (tap to open). A package is active while it can still be used;
+     once all its classes are booked or it has expired, it moves to Past packages (upcoming classes still show as Booked). */
   const usedOn = (key, id) => rows.filter(r => r.b[key] === id && r.b.status !== 'canceled').sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at));
   const pkgCard = (pk, used) => {
     const items = used.length
@@ -123,13 +123,12 @@ async function load() {
   (passes.data || []).forEach(x => {
     const used = usedOn('student_pass_id', x.id);
     const usable = x.status === 'active' && (!x.expires_at || x.expires_at > now);
-    const comingUp = used.some(r => r.s.ends_at >= now);
     const pname = (P[x.product_id] || {}).name || 'Class pass';
     const count = used.length + ' ' + (used.length === 1 ? 'class' : 'classes');
-    if (usable || comingUp) {
+    if (usable) {
       const left = x.credits_total == null ? 'Unlimited classes' : (x.credits_total - x.credits_used) + ' of ' + x.credits_total + ' classes left';
       activePkgs.push({at: x.starts_at, html: pkgCard({name: pname, sub: [left, x.expires_at ? 'until ' + day(x.expires_at) : '', count + ' booked'].filter(Boolean).join(' · '),
-        tag: usable ? 'Active' : 'Booked: class upcoming'}, used)});
+        tag: 'Active'}, used)});
     } else {
       pastPkgs.push({at: x.starts_at, html: pkgCard({name: pname, sub: day(x.starts_at) + (x.expires_at ? ' to ' + day(x.expires_at) : '') + ' · ' + count,
         tag: x.status === 'refunded' ? 'Refunded' : x.status === 'used_up' ? 'Used up' : 'Expired'}, used)});
