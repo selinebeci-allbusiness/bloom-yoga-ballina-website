@@ -255,7 +255,8 @@ async function sb(path, opts = {}) {
 
 async function load() {
   /* Booking stays open until 5 minutes after a class starts. */
-  const from = new Date(Date.now() - 5*60000).toISOString(), to = new Date(Date.now() + 200*864e5).toISOString();
+  /* Only the next 7 days are shown: bookings open a week ahead. */
+  const from = new Date(Date.now() - 5*60000).toISOString(), to = new Date(Date.now() + 7*864e5).toISOString();
   try {
     const [s, p, sp] = await Promise.all([
       sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&kind=in.(class,workshop)&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
@@ -265,7 +266,7 @@ async function load() {
     sessions = s; products = p.length ? p : FALLBACK_PRODUCTS; live = true;
     sp.forEach(r => spots[r.session_id] = r.spots_left);
   } catch (e) {
-    sessions = fallbackSessions().filter(x => x.ends_at > from);
+    sessions = fallbackSessions().filter(x => x.ends_at > from && x.starts_at <= to);
   }
   const first = sessions[0];
   const today = ymd(new Date());
