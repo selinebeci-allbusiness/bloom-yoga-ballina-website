@@ -123,6 +123,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
   <h1>Weekly classes</h1>
   <p class="lead">Small groups of six, every age and every level. Pick a class, then choose how you'd like to pay at checkout.</p>
   <p class="notice" id="notice" hidden></p>
+  <p class="notice" id="paynote" role="status" hidden></p>
   <div class="week">
     <button class="arrow" id="prev" aria-label="Previous week">&#8249;</button>
     <div class="days" id="days"></div>
@@ -342,7 +343,9 @@ function optionsFor(s) {
          {...pay, name: 'Pay separately', description: pay.description}]
       : [pay];
   }
-  return products.filter(p => (p.applies_to || ['class']).includes('class'));
+  const mine = (window.bloomStatus || {}).classPkg;
+  const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
+  return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class')));
 }
 
 function paintOpts() {
@@ -350,7 +353,7 @@ function paintOpts() {
   $('opts').innerHTML = opts.map((p, i) => `<label class="opt">
       <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
       <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
-      <div class="amt">${p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
+      <div class="amt">${p.own ? 'Included' : p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
     </label>`).join('');
   $('wsinfo').hidden = current.kind !== 'workshop';
   $('wsinfo').innerHTML = `<b>How workshop pricing works</b> Unlimited members pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can use 2 classes from it or pay separately. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
@@ -358,7 +361,7 @@ function paintOpts() {
   total();
 }
 document.addEventListener('bloom:status', () => { booked.clear(); (window.bloomBooked || []).forEach(id => booked.add(String(id))); if (sessions.length) render(); });
-document.addEventListener('bloom:status', () => { if (current && $('sheet').classList.contains('open') && current.kind === 'workshop') paintOpts(); });
+document.addEventListener('bloom:status', () => { if (current && $('sheet').classList.contains('open')) paintOpts(); });
 
 function openCheckout(id) {
   current = sessions.find(s => String(s.id) === id); if (!current) return;
@@ -376,8 +379,8 @@ function total() {
   const sel = document.querySelector('input[name=opt]:checked'); if (!sel) return;
   const p = optionsFor(current).find(x => x.slug === sel.value);
   $('ftotal').textContent = p.price_cents ? money(p.price_cents) + (p.billing_interval ? ' a ' + p.billing_interval : '') : 'Free';
-  $('ftotal').textContent = p.pass ? '2 classes from your pass' : $('ftotal').textContent;
-  $('fpay').textContent = p.pass ? 'Book with my pass' : p.price_cents ? 'Continue to payment' : 'Confirm my free class';
+  $('ftotal').textContent = p.own ? 'Included in your ' + (window.bloomStatus?.classPkg?.name || 'package') : p.pass ? '2 classes from your pass' : $('ftotal').textContent;
+  $('fpay').textContent = p.own ? 'Book this class' : p.pass ? 'Book with my pass' : p.price_cents ? 'Continue to payment' : 'Confirm my free class';
   localCheck();
 }
 
@@ -437,10 +440,94 @@ $('form').addEventListener('submit', e => {
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) { $('ferr').textContent = 'Please add your name and a valid email.'; return; }
   $('ferr').textContent = '';
   if (freeSel) { bookFree(name, email, $('fphone').value.trim()); return; }
-  if (document.querySelector('input[name=opt]:checked')?.value === 'workshop-pass') { bookWithPass(); return; }
-  $('fmsg').style.display = 'block';
-  $('fmsg').textContent = 'Preview only: payments are not connected yet, so no booking was made.';
+  const choice = document.querySelector('input[name=opt]:checked')?.value;
+  if (choice === 'workshop-pass') { bookWithPass(); return; }
+  if (choice === 'my-package') { bookWithMine(); return; }
+  payWithStripe(choice, name, email, $('fphone').value.trim());
 });
+
+/* Paid options: Stripe Checkout takes the payment, then sends the student back here (?paid=...) to confirm the booking. */
+const PAY_ERRORS = {
+  CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
+  CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
+  ALREADY_BOOKED: 'You are already booked into this class.',
+  ONE_PER_STUDENT: 'This offer is for new students only, and you have had it before. Please choose another option.',
+  BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.',
+  STRIPE_NOT_CONFIGURED: 'Online payments are not switched on yet. Please try again soon.'
+};
+async function payWithStripe(product, name, email, phone) {
+  if (!live) { $('ferr').textContent = 'Bookings are not available right now. Please try again soon.'; return; }
+  $('fpay').disabled = true; $('fpay').textContent = 'Opening secure payment…';
+  try {
+    const token = (await window.bloomAccessToken?.()) || SB_KEY;
+    /* Come back to the timetable page itself, even when it is shown inside another page. */
+    const framed = window.top !== window;
+    const back = framed ? 'https://www.bloomyogaballina.com.au/timetable/' : location.href.split(/[?#]/)[0];
+    const r = await fetch(SB_URL + '/functions/v1/stripe-checkout', {method: 'POST',
+      headers: {apikey: SB_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({action: 'create', session_id: current.id, product, name, email, phone, return_url: back})});
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok || !body.url) throw new Error(body.error || 'ERROR');
+    if (framed) window.open(body.url, '_top'); else location.href = body.url;
+  } catch (err) {
+    $('ferr').textContent = PAY_ERRORS[err.message] || 'Something went wrong and you have not been charged. Please try again.';
+    $('fpay').disabled = false; total();
+  }
+}
+
+/* Back from Stripe: confirm the booking and show the result. */
+async function afterPayment() {
+  const q = new URLSearchParams(location.search), id = q.get('paid'), note = $('paynote');
+  if (!id && q.get('payment') !== 'cancelled') return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  note.hidden = false;
+  if (!id) { note.textContent = 'Payment cancelled. You have not been charged and nothing was booked.'; return; }
+  note.textContent = 'Confirming your booking…';
+  let res = {};
+  for (let i = 0; i < 6; i++) {
+    try {
+      const r = await fetch(SB_URL + '/functions/v1/stripe-checkout', {method: 'POST',
+        headers: {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'status', checkout_id: id})});
+      res = await r.json();
+    } catch (e) { res = {}; }
+    if (res.status === 'booked' || res.status === 'not_booked') break;
+    await new Promise(ok => setTimeout(ok, 2000));
+  }
+  const c = res.class, when = c ? fmt(new Date(c.starts_at), {weekday: 'long', day: 'numeric', month: 'long'}) + ' at ' + timeOf(new Date(c.starts_at)) : '';
+  if (res.status === 'booked') {
+    if (c) { booked.add(String(c.id)); spots[c.id] = Math.max((spots[c.id] ?? 6) - 1, 0); render(); }
+    note.innerHTML = `<b>Payment received, you're booked!</b> See you at ${esc(c?.name || 'class')} on ${esc(when)}, ${esc(LOCATION)}. ` +
+      (res.kind === 'class_pass' || res.kind === 'intro_offer' ? 'The rest of your ' + esc(res.product) + ' is saved to your account for your next classes. ' : '') +
+      (res.kind === 'membership' ? 'Your Unlimited membership is active: log in and pick "Use my Unlimited" to book more classes. ' : '') +
+      'A receipt is on its way to your email.';
+  } else if (res.status === 'not_booked') {
+    note.innerHTML = res.refunded
+      ? '<b>Sorry, the workshop filled up while you were paying.</b> We have refunded your payment in full.'
+      : `<b>Payment received, but ${esc(c?.name || 'the class')} on ${esc(when)} filled up while you were paying.</b> Your ${esc(res.product || 'package')} is saved to your account, so log in and use it to book another class.`;
+  } else {
+    note.innerHTML = '<b>We could not confirm your booking yet.</b> If you were charged, your booking will appear in My Account within a few minutes. If not, please contact us.';
+  }
+  note.scrollIntoView({block: 'center'}); post();
+}
+
+async function bookWithMine() {
+  $('fpay').disabled = true; $('fpay').textContent = 'Booking…';
+  try {
+    await window.bloomBookWithMine(current.id);
+    const st = new Date(current.starts_at);
+    spots[current.id] = Math.max((spots[current.id] ?? current.capacity) - 1, 0);
+    booked.add(String(current.id));
+    $('fpay').textContent = 'Booked';
+    $('fmsg').style.display = 'block';
+    $('fmsg').innerHTML = `<b>You're booked!</b> See you at ${esc(current.title || current.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}.`;
+    render();
+  } catch (err) {
+    $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this class.', NO_PACKAGE: 'Your package does not cover this class. Please choose another option.',
+      CLASS_FULL: 'Sorry, this class has just filled up.', NOT_LOGGED_IN: 'Please log in first.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
+    $('fpay').disabled = false; total();
+  }
+}
 
 /* First Class Free: no payment, so book the spot straight away. */
 const FREE_ERRORS = {
@@ -512,7 +599,7 @@ async function bookFree(name, email, phone) {
   }
 }
 
-load();
+load().then(afterPayment);
 }
 </script>
 <div class="sheet" id="authSheet" role="dialog" aria-modal="true" aria-labelledby="atitle">
@@ -607,18 +694,33 @@ async function loadStatus() {
     const bk = await sb.from('class_bookings').select('session_id').in('status', ['booked', 'attended']);
     window.bloomBooked = (bk.data || []).map(b => b.session_id);
     const [m, p] = await Promise.all([
-      sb.from('memberships').select('status,products(kind)').eq('status', 'active'),
-      sb.from('student_passes').select('credits_total,credits_used,expires_at,status,products(name,kind)').eq('status', 'active')
+      sb.from('memberships').select('status,products(name,kind)').eq('status', 'active'),
+      sb.from('student_passes').select('credits_total,credits_used,starts_at,expires_at,status,products(name,kind,slug)').eq('status', 'active')
     ]);
     const now = new Date().toISOString();
     const passes = (p.data || []).filter(x => x.products?.kind === 'class_pass' && x.credits_total != null && (!x.expires_at || x.expires_at > now))
       .map(x => ({name: x.products.name, left: x.credits_total - x.credits_used})).sort((a, b) => b.left - a.left);
-    window.bloomStatus = {unlimited: (m.data || []).some(x => x.products?.kind === 'membership'), passLeft: passes[0]?.left || 0, passName: passes[0]?.name};
+    const unlimited = (m.data || []).some(x => x.products?.kind === 'membership');
+    /* What can pay for a regular class: Unlimited, a holiday pass, or a pass with classes left. */
+    const day = d => new Date(d).toLocaleDateString('en-AU', {day: 'numeric', month: 'long', timeZone: 'Australia/Sydney'});
+    const usable = (p.data || []).filter(x => (['drop_in', 'class_pass'].includes(x.products?.kind) || x.products?.slug === '3-for-45') && (!x.expires_at || x.expires_at > now));
+    const timed = usable.find(x => x.credits_total == null);
+    const counted = usable.filter(x => x.credits_total != null && x.credits_used < x.credits_total);
+    const classPkg = unlimited ? {name: 'Unlimited membership', detail: 'Included in your membership.'}
+      : timed ? {name: timed.products.name, detail: 'Unlimited classes until ' + day(timed.expires_at) + '.'}
+      : counted[0] ? {name: counted[0].products.name, detail: 'You have ' + (counted[0].credits_total - counted[0].credits_used) + ' left.'} : null;
+    window.bloomStatus = {unlimited, passLeft: passes[0]?.left || 0, passName: passes[0]?.name, classPkg};
   }
   document.dispatchEvent(new Event('bloom:status'));
 }
 window.bloomCancel = async (id, late) => {
   const { data, error } = await sb.rpc('cancel_booking', {p_session_id: id, p_confirm_late: late});
+  if (error) throw new Error(error.message);
+  loadStatus();
+  return data;
+};
+window.bloomBookWithMine = async id => {
+  const { data, error } = await sb.rpc('book_class_with_my_package', {p_session_id: id});
   if (error) throw new Error(error.message);
   loadStatus();
   return data;
