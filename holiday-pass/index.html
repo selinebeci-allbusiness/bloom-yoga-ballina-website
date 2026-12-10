@@ -45,6 +45,7 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 .hp-opt input{width:20px;height:20px;accent-color:#A94F2C;margin:0;flex:none}
 .hp-opt b{display:block;font-weight:600}.hp-opt span{font-size:14px;color:#504D42}
 .hp-opt .amt{margin-left:auto;font-family:Georgia,serif;font-size:22px;white-space:nowrap}
+.hp-field[hidden]{display:none}
 .hp-field{display:block;margin-bottom:12px;font-size:14px;color:#504D42}
 .hp-field input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border:1px solid #E7C6BD;border-radius:4px;background:#FAFBF9;padding:0 12px;font:inherit;font-size:16px;color:#33312A}
 .hp-pay{width:100%;margin-top:8px;cursor:pointer}
@@ -191,6 +192,7 @@ body{overflow-x:clip}
       <label class="hp-opt"><input type="radio" name="hpPass" value="drop-in"><div><b>Drop In</b><span>One class, whenever suits you.</span></div><div class="amt">$25</div></label>
       <label class="hp-opt"><input type="radio" name="hpPass" value="holiday-1-week"><div><b>1 Week Unlimited Pass</b><span>As many classes as you like for 7 days.</span></div><div class="amt">$60</div></label>
       <label class="hp-opt"><input type="radio" name="hpPass" value="holiday-2-week"><div><b>2 Week Unlimited Pass</b><span>As many classes as you like for 14 days.</span></div><div class="amt">$100</div></label>
+      <label class="hp-field" id="hpStartWrap">Start date<input id="hpStart" type="date"><span style="display:block;margin-top:4px;font-size:13px" id="hpStartNote"></span></label>
       <div class="hp-step">2. Your details</div>
       <label class="hp-field">Full name<input id="hpName" autocomplete="name" required></label>
       <label class="hp-field">Email<input id="hpEmail" type="email" autocomplete="email" required></label>
@@ -222,6 +224,18 @@ body{overflow-x:clip}
       s.onload = ok; s.onerror = function () { stripeJs = null; no(new Error('STRIPE_JS')); }; document.head.appendChild(s);
     }));
   }
+  /* Holiday passes start on a day they choose: today up to about 6 months ahead (Ballina time). */
+  var ymd = function (d) { return new Intl.DateTimeFormat('en-CA', {timeZone: 'Australia/Sydney'}).format(d); };
+  var nice = function (s) { return new Intl.DateTimeFormat('en-AU', {timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long'}).format(new Date(s + 'T12:00:00Z')); };
+  var addDays = function (s, n) { var d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  function syncStart() {
+    var pass = (document.querySelector('input[name=hpPass]:checked') || {}).value, days = {'holiday-1-week': 7, 'holiday-2-week': 14}[pass];
+    $('hpStartWrap').hidden = !days;
+    var s = $('hpStart').value;
+    $('hpStartNote').textContent = days && s ? 'Unlimited classes from ' + nice(s) + ' to ' + nice(addDays(s, days - 1)) + '.' : '';
+  }
+  document.querySelectorAll('input[name=hpPass]').forEach(function (r) { r.addEventListener('change', syncStart); });
+  $('hpStart').addEventListener('change', syncStart);
   function showForm() {
     if (embedded) { embedded.destroy(); embedded = null; }
     $('hpPaybox').hidden = true; $('hpDone').hidden = true; $('hpForm').hidden = false;
@@ -230,6 +244,9 @@ body{overflow-x:clip}
   function open(pass) {
     var r = document.querySelector('input[name=hpPass][value="' + pass + '"]') || document.querySelector('input[name=hpPass]');
     r.checked = true; $('hpErr').textContent = ''; showForm();
+    var today = ymd(new Date()); $('hpStart').min = today; $('hpStart').max = addDays(today, 180);
+    if (!$('hpStart').value || $('hpStart').value < today) $('hpStart').value = today;
+    syncStart();
     $('hpSheet').classList.add('open'); document.body.style.overflow = 'hidden'; $('hpName').focus();
   }
   function close() { showForm(); $('hpSheet').classList.remove('open'); document.body.style.overflow = ''; }
@@ -240,15 +257,17 @@ body{overflow-x:clip}
   $('hpBack').addEventListener('click', showForm);
   $('hpSheet').addEventListener('click', function (e) { if (e.target.id === 'hpSheet') close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('hpSheet').classList.contains('open')) close(); });
-  var ERRORS = {BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.', STRIPE_JS: 'Payment could not load. Please check your connection and try again.'};
+  var ERRORS = {BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.', STRIPE_JS: 'Payment could not load. Please check your connection and try again.', BAD_START_DATE: 'Please choose a start date from today up to six months ahead.'};
   $('hpForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var name = $('hpName').value.trim(), email = $('hpEmail').value.trim();
     if (!name) { $('hpErr').textContent = ERRORS.BAD_NAME; $('hpName').focus(); return; }
     if (!/^\S+@\S+\.\S+$/.test(email)) { $('hpErr').textContent = ERRORS.BAD_EMAIL; $('hpEmail').focus(); return; }
+    var start = $('hpStart').value;
+    if (!$('hpStartWrap').hidden && (!start || start < $('hpStart').min || start > $('hpStart').max)) { $('hpErr').textContent = ERRORS.BAD_START_DATE; $('hpStart').focus(); return; }
     $('hpErr').textContent = ''; $('hpPay').disabled = true; $('hpPay').textContent = 'Opening secure payment…';
     Promise.all([call({action: 'create', product: document.querySelector('input[name=hpPass]:checked').value, name: name, email: email,
-      phone: $('hpPhone').value.trim(), return_url: location.href.split(/[?#]/)[0]}), loadStripe()]).then(function (res) {
+      phone: $('hpPhone').value.trim(), start_date: $('hpStartWrap').hidden ? undefined : start, return_url: location.href.split(/[?#]/)[0]}), loadStripe()]).then(function (res) {
       var body = res[0], stripe = Stripe(body.publishable_key);
       var make = (stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout).bind(stripe);
       return make({fetchClientSecret: function () { return Promise.resolve(body.client_secret); }, onComplete: function () { paid(body.checkout_id); }})
@@ -272,7 +291,7 @@ body{overflow-x:clip}
         var what = res.product || 'pass';
         $('hpDone').innerHTML = res.status === 'paid'
           ? '<b>Thank you, your ' + what.replace(/[<&]/g, '') + ' is ready.</b> ' +
-            (res.expires_at ? 'Use it for as many classes as you like until ' + untilText(res.expires_at) + '. ' : '') +
+            (res.expires_at ? 'Come to as many classes as you like from ' + untilText(new Date(new Date(res.starts_at || Date.now()).getTime() + 1).toISOString()) + ' to ' + untilText(res.expires_at) + '. ' : '') +
             'To book, log in on the timetable with this email (or sign in with Google using it) and your pass is used when you book. A receipt is on its way to your email.' +
             '<a class="btn btn-primary" href="/timetable/?pass=holiday#login" style="margin-top:16px;width:100%;box-sizing:border-box">Book your classes</a>'
           : '<b>Payment received.</b> We are still setting up your pass. If it does not show when you log in on the timetable, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
