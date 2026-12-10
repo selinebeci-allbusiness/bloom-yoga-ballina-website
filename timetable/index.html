@@ -108,6 +108,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .local input{width:20px;height:20px;accent-color:var(--tc);margin:2px 0 0;flex:none}
 .away{background:var(--blush);border-radius:4px;padding:12px 14px;margin-top:10px;font-size:15px}
 .away a,.away button{color:var(--ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer}
+.wsinfo{background:var(--eucSoft);border-radius:4px;padding:12px 14px;font-size:14px;margin:4px 0 8px}.wsinfo b{display:block;margin-bottom:2px}
 .blocked{opacity:.3;pointer-events:none;user-select:none}
 .link{border:0;background:none;color:var(--tc);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
 </style>
@@ -135,6 +136,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
     <form id="form" novalidate>
       <div class="step">1. Choose how to pay</div>
       <div id="opts"></div>
+      <p class="wsinfo" id="wsinfo" hidden></p>
       <div class="local" id="local" hidden>
         <b>Where are you based?</b>
         <label><input type="radio" name="where" value="local"> I am local to Ballina or surrounding suburbs.</label>
@@ -300,12 +302,35 @@ function card(s) {
   </article>`;
 }
 
+/* Workshop prices depend on what the logged-in student has (set by the login script as window.bloomStatus):
+   an active class pass can cover it with 2 classes, Unlimited members pay the member price, everyone else the full price. */
 function optionsFor(s) {
-  if (s.kind === 'workshop') return [
-    {slug: 'workshop-member', name: 'Members', description: 'For students with Unlimited or a class pass.', price_cents: s.member_price_cents},
-    {slug: 'workshop', name: 'Non-members', description: '2 hours, max 6 people.', price_cents: s.price_cents}];
+  if (s.kind === 'workshop') {
+    const st = window.bloomStatus || {};
+    const pay = st.unlimited
+      ? {slug: 'workshop-member', name: 'Member price', description: 'For Unlimited members.', price_cents: s.member_price_cents}
+      : {slug: 'workshop', name: 'Workshop', description: '2 hours, max 6 people.', price_cents: s.price_cents};
+    return st.passLeft >= 2
+      ? [{slug: 'workshop-pass', name: 'Use 2 classes from my ' + (st.passName || 'class pass'), description: 'You have ' + st.passLeft + ' classes left.', price_cents: 0, pass: true},
+         {...pay, name: 'Pay separately', description: pay.description}]
+      : [pay];
+  }
   return products.filter(p => (p.applies_to || ['class']).includes('class'));
 }
+
+function paintOpts() {
+  const opts = optionsFor(current);
+  $('opts').innerHTML = opts.map((p, i) => `<label class="opt">
+      <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
+      <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
+      <div class="amt">${p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
+    </label>`).join('');
+  $('wsinfo').hidden = current.kind !== 'workshop';
+  $('wsinfo').innerHTML = `<b>How workshop pricing works</b> Unlimited members pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can use 2 classes from it or pay separately. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
+    (window.bloomStatus ? '' : ' <b style="display:inline">Log in below to see your price.</b>');
+  total();
+}
+document.addEventListener('bloom:status', () => { if (current && $('sheet').classList.contains('open') && current.kind === 'workshop') paintOpts(); });
 
 function openCheckout(id) {
   current = sessions.find(s => String(s.id) === id); if (!current) return;
@@ -313,15 +338,9 @@ function openCheckout(id) {
   const st = new Date(current.starts_at);
   $('ctitle').textContent = current.title || current.class_styles.name;
   $('csum').textContent = fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}) + ', ' + timeOf(st) + ' to ' + timeOf(new Date(current.ends_at)) + ' · ' + LOCATION;
-  const opts = optionsFor(current);
-  $('opts').innerHTML = opts.map((p, i) => `<label class="opt">
-      <input type="radio" name="opt" value="${esc(p.slug)}" ${i === (current.kind === 'workshop' ? 1 : 0) ? 'checked' : ''}>
-      <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
-      <div class="amt">${p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
-    </label>`).join('');
   $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false;
   document.querySelectorAll('input[name=where]').forEach(r => r.checked = false);
-  total(); $('sheet').classList.add('open'); $('close').focus(); post(700);
+  paintOpts(); $('sheet').classList.add('open'); $('close').focus(); post(700);
   document.dispatchEvent(new Event('bloom:checkout'));
 }
 
@@ -329,7 +348,8 @@ function total() {
   const sel = document.querySelector('input[name=opt]:checked'); if (!sel) return;
   const p = optionsFor(current).find(x => x.slug === sel.value);
   $('ftotal').textContent = p.price_cents ? money(p.price_cents) + (p.billing_interval ? ' a ' + p.billing_interval : '') : 'Free';
-  $('fpay').textContent = p.price_cents ? 'Continue to payment' : 'Confirm my free class';
+  $('ftotal').textContent = p.pass ? '2 classes from your pass' : $('ftotal').textContent;
+  $('fpay').textContent = p.pass ? 'Book with my pass' : p.price_cents ? 'Continue to payment' : 'Confirm my free class';
   localCheck();
 }
 
@@ -376,6 +396,7 @@ $('form').addEventListener('submit', e => {
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) { $('ferr').textContent = 'Please add your name and a valid email.'; return; }
   $('ferr').textContent = '';
   if (freeSel) { bookFree(name, email, $('fphone').value.trim()); return; }
+  if (document.querySelector('input[name=opt]:checked')?.value === 'workshop-pass') { bookWithPass(); return; }
   $('fmsg').style.display = 'block';
   $('fmsg').textContent = 'Preview only: payments are not connected yet, so no booking was made.';
 });
@@ -387,6 +408,22 @@ const FREE_ERRORS = {
   CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
   BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.'
 };
+async function bookWithPass() {
+  $('fpay').disabled = true; $('fpay').textContent = 'Booking…';
+  try {
+    await window.bloomBookWithPass(current.id);
+    const st = new Date(current.starts_at);
+    spots[current.id] = Math.max((spots[current.id] ?? current.capacity) - 1, 0);
+    $('fpay').textContent = 'Booked';
+    $('fmsg').style.display = 'block';
+    $('fmsg').innerHTML = `<b>You're booked!</b> See you at ${esc(current.title)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. We used 2 classes from your pass.`;
+    render();
+  } catch (err) {
+    $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this workshop.', NO_PASS_CREDITS: 'Your pass does not have 2 classes left. Please choose Pay separately.', CLASS_FULL: 'Sorry, this workshop has just filled up.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
+    $('fpay').disabled = false; total();
+  }
+}
+
 async function bookFree(name, email, phone) {
   if (!live) { $('ferr').textContent = 'Bookings are not available right now. Please try again soon.'; return; }
   $('fpay').disabled = true; $('fpay').textContent = 'Booking…';
@@ -492,7 +529,29 @@ function paintWho() {
   }
 }
 document.addEventListener('bloom:checkout', paintWho);
-sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintBar(); paintWho(); });
+
+/* What the logged-in student has, for workshop pricing. */
+async function loadStatus() {
+  window.bloomStatus = null;
+  if (user) {
+    const [m, p] = await Promise.all([
+      sb.from('memberships').select('status,products(kind)').eq('status', 'active'),
+      sb.from('student_passes').select('credits_total,credits_used,expires_at,status,products(name,kind)').eq('status', 'active')
+    ]);
+    const now = new Date().toISOString();
+    const passes = (p.data || []).filter(x => x.products?.kind === 'class_pass' && x.credits_total != null && (!x.expires_at || x.expires_at > now))
+      .map(x => ({name: x.products.name, left: x.credits_total - x.credits_used})).sort((a, b) => b.left - a.left);
+    window.bloomStatus = {unlimited: (m.data || []).some(x => x.products?.kind === 'membership'), passLeft: passes[0]?.left || 0, passName: passes[0]?.name};
+  }
+  document.dispatchEvent(new Event('bloom:status'));
+}
+window.bloomBookWithPass = async id => {
+  const { data, error } = await sb.rpc('book_workshop_with_pass', {p_session_id: id});
+  if (error) throw new Error(error.message);
+  loadStatus();
+  return data;
+};
+sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintBar(); paintWho(); setTimeout(loadStatus, 0); });
 /* The website menu's "Member Login" links to #login: open the login panel straight away. */
 sb.auth.getSession().then(({data}) => { if (location.hash === '#login' && !data.session) openAuth(); });
 
