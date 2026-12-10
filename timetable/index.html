@@ -430,8 +430,10 @@ function localCheck() {
   $('local').hidden = !free;
   const away = free && where === 'visiting';
   $('away').hidden = !away;
-  $('rest').classList.toggle('blocked', away);
-  $('rest').inert = away;
+  /* The local/visiting answer is required before the details and confirm steps unlock. */
+  const locked = free && where !== 'local';
+  $('rest').classList.toggle('blocked', locked);
+  $('rest').inert = locked;
   post();
 }
 
