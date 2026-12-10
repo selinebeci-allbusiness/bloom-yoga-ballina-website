@@ -308,14 +308,16 @@ async function loadSlots() {
     sb.rpc('class_spots', {p_from: from, p_to: to})
   ]);
   const left = Object.fromEntries((spots.data || []).map(r => [r.session_id, r.spots_left]));
-  slots = (rows.data || []).filter(r => (left[r.id] ?? r.capacity) > 0);
+  /* Today plus the next 6 days. */
+  const last = dayKey(Date.now() + 6 * 864e5);
+  slots = (rows.data || []).filter(r => (left[r.id] ?? r.capacity) > 0 && dayKey(r.starts_at) <= last);
   paintSlots();
 }
 let inDay = null;
 function paintSlots() {
   paintInline();
   const days = [];
-  for (let i = 0; i < 8; i++) days.push(dayKey(Date.now() + i * 864e5));
+  for (let i = 0; i < 7; i++) days.push(dayKey(Date.now() + i * 864e5));
   const byDay = k => slots.filter(x => dayKey(x.starts_at) === k);
   if (!pickedDay || !byDay(pickedDay).length) pickedDay = days.find(k => byDay(k).length) || days[0];
   $('pvDays').innerHTML = days.map(k => {
@@ -331,7 +333,7 @@ function paintSlots() {
 /* The same times shown on the page itself: tapping one opens the checkout with it chosen. */
 function paintInline() {
   const days = [];
-  for (let i = 0; i < 8; i++) days.push(dayKey(Date.now() + i * 864e5));
+  for (let i = 0; i < 7; i++) days.push(dayKey(Date.now() + i * 864e5));
   const byDay = k => slots.filter(x => dayKey(x.starts_at) === k);
   if (!inDay || !byDay(inDay).length) inDay = days.find(k => byDay(k).length) || days[0];
   $('pvInDays').innerHTML = days.map(k => {
