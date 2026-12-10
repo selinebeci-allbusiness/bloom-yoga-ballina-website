@@ -258,7 +258,7 @@ async function load() {
   const from = new Date(Date.now() - 5*60000).toISOString(), to = new Date(Date.now() + 200*864e5).toISOString();
   try {
     const [s, p, sp] = await Promise.all([
-      sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
+      sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&kind=in.(class,workshop)&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
       sb('/rest/v1/products?select=slug,name,description,kind,price_cents,credits,billing_interval,one_per_student,applies_to&is_active=eq.true&is_public=eq.true&order=sort_order'),
       sb('/rest/v1/rpc/class_spots', {method: 'POST', body: JSON.stringify({p_from: from, p_to: to})})
     ]);
@@ -330,6 +330,8 @@ function sideFor(s, left) {
     return '<div class="row"><button class="book" disabled>Booked</button><button class="cancel" data-cancel="' + esc(id) + '">Cancel</button></div>';
   }
   if (start + 5 * 60000 <= now) return '<button class="book" disabled>Closed</button>';
+  /* Bookings open 7 days before the class starts. */
+  if (start > now + 7 * 864e5) return `<button class="book" disabled title="Bookings open 7 days before the class">Opens ${esc(fmt(new Date(start - 7 * 864e5), {weekday: 'short', day: 'numeric', month: 'short'}))}</button>`;
   return `<button class="book" data-id="${esc(id)}" ${left ? '' : 'disabled'}>${left ? 'Book now' : 'Full'}</button>`;
 }
 
@@ -527,6 +529,7 @@ $('form').addEventListener('submit', e => {
 /* Paid options: Stripe Checkout takes the payment, then sends the student back here (?paid=...) to confirm the booking. */
 const PAY_ERRORS = {
   CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
+  TOO_FAR_AHEAD: 'Bookings open 7 days before the class. Please pick a class in the next week.',
   CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
   ALREADY_BOOKED: 'You are already booked into this class.',
   ONE_PER_STUDENT: 'This offer is for new students only, and you have had it before. Please choose another option.',
@@ -630,7 +633,7 @@ async function bookWithMine() {
     render();
   } catch (err) {
     $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this class.', NO_PACKAGE: 'Your package does not cover this class. Please choose another option.',
-      CLASS_FULL: 'Sorry, this class has just filled up.', NOT_LOGGED_IN: 'Please log in first.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
+      CLASS_FULL: 'Sorry, this class has just filled up.', TOO_FAR_AHEAD: 'Bookings open 7 days before the class.', NOT_LOGGED_IN: 'Please log in first.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
     $('fpay').disabled = false; total();
   }
 }
@@ -641,6 +644,7 @@ const FREE_ERRORS = {
   FREE_CLASS_NOT_ELIGIBLE: 'The First Class Free is only for people new to Bloom. As you have been with us before, please choose a Drop In or another package to book this class.',
   ALREADY_BOOKED: 'You are already booked into this class.',
   CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
+  TOO_FAR_AHEAD: 'Bookings open 7 days before the class. Please pick a class in the next week.',
   CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
   BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.'
 };
