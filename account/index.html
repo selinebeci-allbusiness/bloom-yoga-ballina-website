@@ -94,7 +94,7 @@ async function load() {
   const S = Object.fromEntries((sess.data || []).map(s => [s.id, s]));
   const now = new Date().toISOString();
   /* Attendance comes from check-in (teacher check-in page, later). Until then past classes show as no-shows. */
-  const label = (b, s) => b.status === 'late_cancel' ? 'Late cancel' : s.starts_at >= now ? 'Booked'
+  const label = (b, s) => b.status === 'late_cancel' ? 'Late cancel' : s.starts_at >= now ? 'Booking - upcoming class'
     : (b.checked_in_at || b.status === 'attended') ? 'Booked and Attended' : 'Booked - No show';
 
   const memberships = (mem.data || []).filter(m => m.status !== 'canceled').map(m => {
