@@ -82,7 +82,7 @@ async function load() {
   const [mem, passes, bookings] = await Promise.all([
     sb.from('memberships').select('id,product_id,status,started_at,current_period_end,paused_until').order('started_at', {ascending: false}),
     sb.from('student_passes').select('id,product_id,credits_total,credits_used,starts_at,expires_at,status').order('starts_at', {ascending: false}),
-    sb.from('class_bookings').select('id,session_id,status,paid_with,student_pass_id,membership_id').neq('status', 'canceled')
+    sb.from('class_bookings').select('id,session_id,status,paid_with,student_pass_id,membership_id,checked_in_at').neq('status', 'canceled')
   ]);
   const ids = [...new Set([...(mem.data || []), ...(passes.data || [])].map(x => x.product_id))];
   const sids = (bookings.data || []).map(b => b.session_id);
@@ -93,6 +93,9 @@ async function load() {
   const P = Object.fromEntries((prods.data || []).map(p => [p.id, p]));
   const S = Object.fromEntries((sess.data || []).map(s => [s.id, s]));
   const now = new Date().toISOString();
+  /* Attendance comes from check-in (teacher check-in page, later). Until then past classes show as no-shows. */
+  const label = (b, s) => b.status === 'late_cancel' ? 'Late cancel' : s.starts_at >= now ? 'Booked'
+    : (b.checked_in_at || b.status === 'attended') ? 'Booked and Attended' : 'Booked - No show';
 
   const memberships = (mem.data || []).filter(m => m.status !== 'canceled').map(m => {
     const p = P[m.product_id] || {name: 'Membership'};
@@ -108,12 +111,11 @@ async function load() {
   const rows = (bookings.data || []).map(b => ({b, s: S[b.session_id]})).filter(r => r.s);
   const name = s => s.title || s.class_styles?.name || 'Class';
   const upcoming = rows.filter(r => r.s.starts_at >= now && r.b.status === 'booked').sort((a, b) => a.s.starts_at.localeCompare(b.s.starts_at))
-    .map(({s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at) + ' to ' + time(s.ends_at), 'Booked'));
-  const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
-    .map(({s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at), 'Attended'));
+    .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at) + ' to ' + time(s.ends_at), label(b, s)));
+  const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked', 'no_show'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
+    .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at), label(b, s)));
 
   /* Past packages: used up, expired or refunded passes and ended memberships, each with the classes booked on it. */
-  const STATUS = {booked: 'Booked', attended: 'Attended', no_show: 'Missed', late_cancel: 'Late cancel'};
   const pastPkgs = [
     ...(passes.data || []).filter(x => !(x.status === 'active' && (!x.expires_at || x.expires_at > now)))
       .map(x => ({name: (P[x.product_id] || {}).name || 'Class pass', start: x.starts_at, end: x.expires_at,
@@ -123,7 +125,7 @@ async function load() {
   ].sort((a, b) => b.start.localeCompare(a.start)).map(pk => {
     const used = rows.filter(r => r.b[pk.key] === pk.id).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at));
     const items = used.length
-      ? used.map(({b, s}) => `<li><span>${esc(name(s))}, ${esc(day(s.starts_at))}, ${esc(time(s.starts_at))}</span><span>${esc(STATUS[b.status] || b.status)}</span></li>`).join('')
+      ? used.map(({b, s}) => `<li><span>${esc(name(s))}, ${esc(day(s.starts_at))}, ${esc(time(s.starts_at))}</span><span>${esc(label(b, s))}</span></li>`).join('')
       : '<li>No classes booked with this package.</li>';
     const range = day(pk.start) + (pk.end ? ' to ' + day(pk.end) : '');
     return `<details class="card"><summary><div><b>${esc(pk.name)}</b><span>${esc(range)} · ${used.length} ${used.length === 1 ? 'class' : 'classes'}</span></div><span class="tag">${esc(pk.tag)}</span></summary><ul>${items}</ul></details>`;
@@ -133,7 +135,7 @@ async function load() {
     section('Upcoming classes', upcoming, 'No classes booked yet. <a href="/timetable/">Book a class</a>.') +
     section('Memberships', memberships, 'No membership yet.') +
     section('Active packages', active, 'No active packages.') +
-    section('Past classes', past, 'Your attended classes will show here.') +
+    section('Past classes', past, 'Your past classes will show here.') +
     section('Past packages', pastPkgs, 'Your finished packages will show here.');
 }
 load().catch(() => { $('lead').textContent = 'Sorry, your account could not be loaded. Please try again soon.'; });

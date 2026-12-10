@@ -338,7 +338,7 @@ function openCheckout(id) {
   const st = new Date(current.starts_at);
   $('ctitle').textContent = current.title || current.class_styles.name;
   $('csum').textContent = fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}) + ', ' + timeOf(st) + ' to ' + timeOf(new Date(current.ends_at)) + ' · ' + LOCATION;
-  $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false;
+  $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false; lastChanceOk = false; rescheduleOk = false;
   document.querySelectorAll('input[name=where]').forEach(r => r.checked = false);
   paintOpts(); $('sheet').classList.add('open'); $('close').focus(); post(700);
   document.dispatchEvent(new Event('bloom:checkout'));
@@ -404,6 +404,7 @@ $('form').addEventListener('submit', e => {
 /* First Class Free: no payment, so book the spot straight away. */
 const FREE_ERRORS = {
   FREE_CLASS_USED: 'You have already had your free class with us. Choose a Drop In or another package to book this class.',
+  ALREADY_BOOKED: 'You are already booked into this class.',
   CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
   CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
   BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.'
@@ -424,24 +425,47 @@ async function bookWithPass() {
   }
 }
 
+let lastChanceOk = false, rescheduleOk = false;
 async function bookFree(name, email, phone) {
   if (!live) { $('ferr').textContent = 'Bookings are not available right now. Please try again soon.'; return; }
   $('fpay').disabled = true; $('fpay').textContent = 'Booking…';
   try {
-    const r = await fetch(SB_URL + '/rest/v1/rpc/book_first_class', {method: 'POST',
-      headers: {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'},
-      body: JSON.stringify({p_session_id: current.id, p_name: name, p_email: email, p_phone: phone || null})});
+    /* Send the student's login token when logged in, so the database knows whose booking it is. */
+    const token = (await window.bloomAccessToken?.()) || SB_KEY;
+    const r = await fetch(SB_URL + '/rest/v1/rpc/book_free_class', {method: 'POST',
+      headers: {apikey: SB_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({p_session_id: current.id, p_name: name, p_email: email, p_phone: phone || null,
+        p_confirm_last_chance: lastChanceOk, p_reschedule: rescheduleOk})});
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(body.message || 'ERROR');
+    if (!r.ok) { const er = new Error(body.message || 'ERROR'); er.details = body.details; throw er; }
     const st = new Date(current.starts_at);
     spots[current.id] = Math.max((spots[current.id] ?? current.capacity) - 1, 0);
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
-    $('fmsg').innerHTML = `<b>You're booked!</b> See you at ${esc(current.title || current.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. Allow about 5 minutes to park and walk.`;
+    $('fmsg').innerHTML = `<b>You're booked!</b> ${body.rescheduled ? 'We cancelled your earlier free class. ' : ''}See you at ${esc(current.title || current.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. Allow about 5 minutes to park and walk.`;
     render();
   } catch (err) {
-    $('ferr').textContent = FREE_ERRORS[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
     $('fpay').disabled = false; total();
+    if (err.message === 'FREE_CLASS_BOOKED') {
+      /* Their free class is still to come: offer to move it here. */
+      rescheduleOk = true;
+      $('ferr').innerHTML = `<b>You already have a free class booked:</b> ${esc(err.details || 'an upcoming class')}. You can reschedule it instead. Would you like to cancel that booking and book this class instead?`;
+      $('fpay').textContent = 'Yes, cancel it and book this class';
+      return;
+    }
+    if (err.message === 'LOGIN_TO_RESCHEDULE') {
+      rescheduleOk = false;
+      $('ferr').textContent = 'To move your free class, please log in first using the email you booked with (or create an account with that email), then try again.';
+      return;
+    }
+    if (err.message === 'LAST_CHANCE_CONFIRM') {
+      /* Missed their first free class: one last free booking after this warning. */
+      lastChanceOk = true;
+      $('ferr').innerHTML = '<b>Please note:</b> you booked a free class with us before and did not attend. This is your last chance to book a First Class Free. If you can make it, tap the button again to confirm.';
+      $('fpay').textContent = 'Book my last free class';
+      return;
+    }
+    $('ferr').textContent = FREE_ERRORS[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
   }
 }
 
@@ -545,6 +569,7 @@ async function loadStatus() {
   }
   document.dispatchEvent(new Event('bloom:status'));
 }
+window.bloomAccessToken = async () => (await sb.auth.getSession()).data.session?.access_token;
 window.bloomBookWithPass = async id => {
   const { data, error } = await sb.rpc('book_workshop_with_pass', {p_session_id: id});
   if (error) throw new Error(error.message);
