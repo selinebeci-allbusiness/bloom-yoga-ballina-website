@@ -90,6 +90,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 }
 @media(prefers-reduced-motion:no-preference){.panel{animation:up .25s ease-out}@keyframes up{from{transform:translateY(16px);opacity:0}}}
 .topbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:8px;font-size:15px;color:var(--soft)}
+.home{margin-right:auto;color:var(--tc);text-decoration:none;font-weight:500}
 .ghost{background:none;color:var(--tc);border:1.5px solid var(--tc);border-radius:4px;padding:0 16px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;min-height:40px}
 .google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;min-height:48px;font:inherit;font-weight:500;cursor:pointer}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
@@ -100,7 +101,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 </head>
 <body>
 <main class="wrap">
-  <div class="topbar" id="authbar"><button class="ghost" id="loginBtn" type="button">Log in</button></div>
+  <div class="topbar"><a class="home" href="/">&#8249; Bloom Yoga Ballina</a><span id="authbar" style="display:flex;align-items:center;gap:10px"><button class="ghost" id="loginBtn" type="button">Log in</button></span></div>
   <h1>Weekly classes</h1>
   <p class="lead">Small groups of six, every age and every level. Pick a class, then choose how you'd like to pay at checkout.</p>
   <p class="notice" id="notice" hidden></p>
@@ -389,6 +390,8 @@ function prefill() {
 }
 
 sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintBar(); });
+/* The website menu's "Member Login" links to #login: open the login panel straight away. */
+sb.auth.getSession().then(({data}) => { if (location.hash === '#login' && !data.session) openAuth(); });
 
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
