@@ -103,11 +103,6 @@ async function load() {
     const sub = [price, 'since ' + day(m.started_at), m.current_period_end ? 'renews ' + day(m.current_period_end) : ''].filter(Boolean).join(' · ');
     return card(p.name, sub, m.status === 'active' ? 'Active' : m.status);
   });
-  const active = (passes.data || []).filter(x => x.status === 'active' && (!x.expires_at || x.expires_at > now)).map(x => {
-    const p = P[x.product_id] || {name: 'Class pass'};
-    const left = x.credits_total == null ? 'Unlimited classes' : (x.credits_total - x.credits_used) + ' of ' + x.credits_total + ' classes left';
-    return card(p.name, [left, x.expires_at ? 'until ' + day(x.expires_at) : ''].filter(Boolean).join(' · '), 'Active');
-  });
   const rows = (bookings.data || []).map(b => ({b, s: S[b.session_id]})).filter(r => r.s);
   const name = s => s.title || s.class_styles?.name || 'Class';
   const upcoming = rows.filter(r => r.s.starts_at >= now && r.b.status === 'booked').sort((a, b) => a.s.starts_at.localeCompare(b.s.starts_at))
@@ -115,28 +110,46 @@ async function load() {
   const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked', 'no_show'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
     .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at), label(b, s)));
 
-  /* Past packages: used up, expired or refunded passes and ended memberships, each with the classes booked on it. */
-  const pastPkgs = [
-    ...(passes.data || []).filter(x => !(x.status === 'active' && (!x.expires_at || x.expires_at > now)))
-      .map(x => ({name: (P[x.product_id] || {}).name || 'Class pass', start: x.starts_at, end: x.expires_at,
-        tag: x.status === 'used_up' ? 'Used up' : x.status === 'refunded' ? 'Refunded' : 'Expired', key: 'student_pass_id', id: x.id})),
-    ...(mem.data || []).filter(m => m.status === 'canceled')
-      .map(m => ({name: (P[m.product_id] || {}).name || 'Membership', start: m.started_at, end: m.current_period_end, tag: 'Ended', key: 'membership_id', id: m.id}))
-  ].sort((a, b) => b.start.localeCompare(a.start)).map(pk => {
-    const used = rows.filter(r => r.b[pk.key] === pk.id).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at));
+  /* Packages, each with the classes booked on it (tap to open). A package stays active while it can still be used
+     or while a class booked with it is still to come; it moves to Past packages after that. */
+  const usedOn = (key, id) => rows.filter(r => r.b[key] === id && r.b.status !== 'canceled').sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at));
+  const pkgCard = (pk, used) => {
     const items = used.length
       ? used.map(({b, s}) => `<li><span>${esc(name(s))}, ${esc(day(s.starts_at))}, ${esc(time(s.starts_at))}</span><span>${esc(label(b, s))}</span></li>`).join('')
-      : '<li>No classes booked with this package.</li>';
-    const range = day(pk.start) + (pk.end ? ' to ' + day(pk.end) : '');
-    return `<details class="card"><summary><div><b>${esc(pk.name)}</b><span>${esc(range)} · ${used.length} ${used.length === 1 ? 'class' : 'classes'}</span></div><span class="tag">${esc(pk.tag)}</span></summary><ul>${items}</ul></details>`;
+      : '<li>No classes booked with this package yet.</li>';
+    return `<details class="card"><summary><div><b>${esc(pk.name)}</b><span>${esc(pk.sub)}</span></div><span class="tag">${esc(pk.tag)}</span></summary><ul>${items}</ul></details>`;
+  };
+  const activePkgs = [], pastPkgs = [];
+  (passes.data || []).forEach(x => {
+    const used = usedOn('student_pass_id', x.id);
+    const usable = x.status === 'active' && (!x.expires_at || x.expires_at > now);
+    const comingUp = used.some(r => r.s.ends_at >= now);
+    const pname = (P[x.product_id] || {}).name || 'Class pass';
+    const count = used.length + ' ' + (used.length === 1 ? 'class' : 'classes');
+    if (usable || comingUp) {
+      const left = x.credits_total == null ? 'Unlimited classes' : (x.credits_total - x.credits_used) + ' of ' + x.credits_total + ' classes left';
+      activePkgs.push({at: x.starts_at, html: pkgCard({name: pname, sub: [left, x.expires_at ? 'until ' + day(x.expires_at) : '', count + ' booked'].filter(Boolean).join(' · '),
+        tag: usable ? 'Active' : 'Booked: class upcoming'}, used)});
+    } else {
+      pastPkgs.push({at: x.starts_at, html: pkgCard({name: pname, sub: day(x.starts_at) + (x.expires_at ? ' to ' + day(x.expires_at) : '') + ' · ' + count,
+        tag: x.status === 'refunded' ? 'Refunded' : x.status === 'used_up' ? 'Used up' : 'Expired'}, used)});
+    }
   });
+  (mem.data || []).filter(m => m.status === 'canceled').forEach(m => {
+    const used = usedOn('membership_id', m.id);
+    pastPkgs.push({at: m.started_at, html: pkgCard({name: (P[m.product_id] || {}).name || 'Membership',
+      sub: day(m.started_at) + (m.current_period_end ? ' to ' + day(m.current_period_end) : '') + ' · ' + used.length + ' ' + (used.length === 1 ? 'class' : 'classes'), tag: 'Ended'}, used)});
+  });
+  const sortHtml = list => list.sort((a, b) => b.at.localeCompare(a.at)).map(x => x.html);
+  const active = sortHtml(activePkgs);
+  const pastPkgsHtml = sortHtml(pastPkgs);
 
   $('out').innerHTML =
     section('Upcoming classes', upcoming, 'No classes booked yet. <a href="/timetable/">Book a class</a>.') +
     section('Memberships', memberships, 'No membership yet.') +
     section('Active packages', active, 'No active packages.') +
     section('Past classes', past, 'Your past classes will show here.') +
-    section('Past packages', pastPkgs, 'Your finished packages will show here.');
+    section('Past packages', pastPkgsHtml, 'Your finished packages will show here.');
 }
 load().catch(() => { $('lead').textContent = 'Sorry, your account could not be loaded. Please try again soon.'; });
 </script>
