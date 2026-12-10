@@ -87,10 +87,14 @@ async function load() {
   const ids = [...new Set([...(mem.data || []), ...(passes.data || [])].map(x => x.product_id))];
   const sids = (bookings.data || []).map(b => b.session_id);
   const [prods, sess] = await Promise.all([
-    ids.length ? sb.from('products').select('id,name,price_cents,billing_interval').in('id', ids) : {data: []},
+    ids.length ? sb.from('products').select('id,name,price_cents,billing_interval,applies_to').in('id', ids) : {data: []},
     sids.length ? sb.from('class_sessions').select('id,starts_at,ends_at,title,class_styles(name)').in('id', sids) : {data: []}
   ]);
   const P = Object.fromEntries((prods.data || []).map(p => [p.id, p]));
+  /* Private Yoga is managed from the Private Yoga page: only a running weekly plan shows here. */
+  const isPrivate = id => (P[id]?.applies_to || []).includes('private');
+  if (passes.data) passes.data = passes.data.filter(x => !isPrivate(x.product_id));
+  if (mem.data) mem.data = mem.data.filter(m => !isPrivate(m.product_id) || m.status !== 'canceled');
   const S = Object.fromEntries((sess.data || []).map(s => [s.id, s]));
   const now = new Date().toISOString();
   /* Attendance comes from check-in (teacher check-in page, later). Until then past classes show as no-shows. */
