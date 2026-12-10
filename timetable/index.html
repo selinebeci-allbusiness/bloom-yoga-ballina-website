@@ -85,6 +85,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
 .total b{font-family:Georgia,serif;font-size:24px;font-weight:400}
 .pay{width:100%;margin-top:14px}
+#paybox{margin-top:8px}#payback{margin:0 0 12px}#stripeCheckout{min-height:420px}
 .msg{background:var(--eucSoft);border-radius:4px;padding:12px 14px;margin-top:14px;font-size:15px;display:none}
 .err{color:var(--tc);font-size:14px;min-height:20px;margin-top:6px}
 @media(max-width:600px){
@@ -163,6 +164,11 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
       <div class="msg" id="fmsg"></div>
       </div>
     </form>
+    <div id="paybox" hidden>
+      <button class="link" id="payback" type="button">&larr; Back to booking options</button>
+      <div id="stripeCheckout"></div>
+    </div>
+    <div class="msg" id="paydone"></div>
   </div>
 </div>
 
@@ -369,6 +375,7 @@ function openCheckout(id) {
   const st = new Date(current.starts_at);
   $('ctitle').textContent = current.title || current.class_styles.name;
   $('csum').textContent = fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}) + ', ' + timeOf(st) + ' to ' + timeOf(new Date(current.ends_at)) + ' · ' + LOCATION;
+  closePay(); $('paydone').style.display = 'none';
   $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false; lastChanceOk = false; rescheduleOk = false;
   document.querySelectorAll('input[name=where]').forEach(r => r.checked = false);
   paintOpts(); $('sheet').classList.add('open'); $('close').focus(); post(700);
@@ -397,7 +404,7 @@ function localCheck() {
   post();
 }
 
-const closeSheet = () => { $('sheet').classList.remove('open'); post(); };
+const closeSheet = () => { closePay(); $('sheet').classList.remove('open'); post(); };
 
 /* Tell a parent page (iframe embed) how tall we are. */
 function post(min) {
@@ -455,34 +462,52 @@ const PAY_ERRORS = {
   BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.',
   STRIPE_NOT_CONFIGURED: 'Online payments are not switched on yet. Please try again soon.'
 };
+/* Stripe's payment form opens inside the booking window (Embedded Checkout). */
+let stripeJs = null, embedded = null;
+const loadStripe = () => stripeJs || (stripeJs = new Promise((ok, no) => {
+  if (window.Stripe) return ok();
+  const sc = document.createElement('script'); sc.src = 'https://js.stripe.com/dahlia/stripe.js';
+  sc.onload = ok; sc.onerror = () => { stripeJs = null; no(new Error('STRIPE_JS')); }; document.head.appendChild(sc);
+}));
+function closePay() {
+  if (embedded) { embedded.destroy(); embedded = null; }
+  $('paybox').hidden = true; $('form').hidden = false; post();
+}
 async function payWithStripe(product, name, email, phone) {
   if (!live) { $('ferr').textContent = 'Bookings are not available right now. Please try again soon.'; return; }
   $('fpay').disabled = true; $('fpay').textContent = 'Opening secure payment…';
   try {
     const token = (await window.bloomAccessToken?.()) || SB_KEY;
-    /* Come back to the timetable page itself, even when it is shown inside another page. */
     const framed = window.top !== window;
     const back = framed ? 'https://www.bloomyogaballina.com.au/timetable/' : location.href.split(/[?#]/)[0];
-    const r = await fetch(SB_URL + '/functions/v1/stripe-checkout', {method: 'POST',
+    const [r] = await Promise.all([fetch(SB_URL + '/functions/v1/stripe-checkout', {method: 'POST',
       headers: {apikey: SB_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-      body: JSON.stringify({action: 'create', session_id: current.id, product, name, email, phone, return_url: back})});
+      body: JSON.stringify({action: 'create', session_id: current.id, product, name, email, phone, return_url: back})}), loadStripe()]);
     const body = await r.json().catch(() => ({}));
-    if (!r.ok || !body.url) throw new Error(body.error || 'ERROR');
-    if (framed) window.open(body.url, '_top'); else location.href = body.url;
+    if (!r.ok || !body.client_secret) throw new Error(body.error || 'ERROR');
+    const stripe = Stripe(body.publishable_key);
+    const make = (stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout).bind(stripe);
+    if (embedded) embedded.destroy();
+    embedded = await make({fetchClientSecret: async () => body.client_secret, onComplete: () => paid(body.checkout_id)});
+    $('form').hidden = true; $('paybox').hidden = false;
+    embedded.mount('#stripeCheckout');
+    post(900);
   } catch (err) {
     $('ferr').textContent = PAY_ERRORS[err.message] || 'Something went wrong and you have not been charged. Please try again.';
-    $('fpay').disabled = false; total();
-  }
+  } finally { $('fpay').disabled = false; total(); }
 }
+/* Paid inside the window: confirm the booking and show it right there. */
+async function paid(id) {
+  if (embedded) { embedded.destroy(); embedded = null; }
+  $('paybox').hidden = true; $('form').hidden = true;
+  $('paydone').style.display = 'block'; $('paydone').textContent = 'Payment received. Confirming your booking…'; post();
+  $('paydone').innerHTML = await confirmPayment(id);
+  post();
+}
+$('payback').addEventListener('click', closePay);
 
-/* Back from Stripe: confirm the booking and show the result. */
-async function afterPayment() {
-  const q = new URLSearchParams(location.search), id = q.get('paid'), note = $('paynote');
-  if (!id && q.get('payment') !== 'cancelled') return;
-  history.replaceState(null, '', location.pathname + location.hash);
-  note.hidden = false;
-  if (!id) { note.textContent = 'Payment cancelled. You have not been charged and nothing was booked.'; return; }
-  note.textContent = 'Confirming your booking…';
+/* Ask the server to confirm a finished payment; returns the message to show. */
+async function confirmPayment(id) {
   let res = {};
   for (let i = 0; i < 6; i++) {
     try {
@@ -495,19 +520,29 @@ async function afterPayment() {
     await new Promise(ok => setTimeout(ok, 2000));
   }
   const c = res.class, when = c ? fmt(new Date(c.starts_at), {weekday: 'long', day: 'numeric', month: 'long'}) + ' at ' + timeOf(new Date(c.starts_at)) : '';
+  window.bloomRefreshStatus?.();
   if (res.status === 'booked') {
     if (c) { booked.add(String(c.id)); spots[c.id] = Math.max((spots[c.id] ?? 6) - 1, 0); render(); }
-    note.innerHTML = `<b>Payment received, you're booked!</b> See you at ${esc(c?.name || 'class')} on ${esc(when)}, ${esc(LOCATION)}. ` +
+    return `<b>Payment received, you're booked!</b> See you at ${esc(c?.name || 'class')} on ${esc(when)}, ${esc(LOCATION)}. ` +
       (res.kind === 'class_pass' || res.kind === 'intro_offer' ? 'The rest of your ' + esc(res.product) + ' is saved to your account for your next classes. ' : '') +
-      (res.kind === 'membership' ? 'Your Unlimited membership is active: log in and pick "Use my Unlimited" to book more classes. ' : '') +
+      (res.kind === 'membership' ? 'Your Unlimited membership is active: log in and pick "Use my Unlimited membership" to book more classes. ' : '') +
       'A receipt is on its way to your email.';
-  } else if (res.status === 'not_booked') {
-    note.innerHTML = res.refunded
+  }
+  if (res.status === 'not_booked') {
+    return res.refunded
       ? '<b>Sorry, the workshop filled up while you were paying.</b> We have refunded your payment in full.'
       : `<b>Payment received, but ${esc(c?.name || 'the class')} on ${esc(when)} filled up while you were paying.</b> Your ${esc(res.product || 'package')} is saved to your account, so log in and use it to book another class.`;
-  } else {
-    note.innerHTML = '<b>We could not confirm your booking yet.</b> If you were charged, your booking will appear in My Account within a few minutes. If not, please contact us.';
   }
+  return '<b>We could not confirm your booking yet.</b> If you were charged, your booking will appear in My Account within a few minutes. If not, please contact us.';
+}
+
+/* Back from a pay-later method (e.g. Klarna) that left the page: show the result at the top. */
+async function afterPayment() {
+  const q = new URLSearchParams(location.search), id = q.get('paid'), note = $('paynote');
+  if (!id) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  note.hidden = false; note.textContent = 'Confirming your booking…';
+  note.innerHTML = await confirmPayment(id);
   note.scrollIntoView({block: 'center'}); post();
 }
 
@@ -725,6 +760,7 @@ window.bloomBookWithMine = async id => {
   loadStatus();
   return data;
 };
+window.bloomRefreshStatus = () => loadStatus();
 window.bloomAccessToken = async () => (await sb.auth.getSession()).data.session?.access_token;
 window.bloomBookWithPass = async id => {
   const { data, error } = await sb.rpc('book_workshop_with_pass', {p_session_id: id});
