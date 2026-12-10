@@ -32,6 +32,26 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 <style>.acuity-frame{display:block;width:100%;height:900px;border:0;background:#F4EDE2;border-radius:2px}@media (max-width:640px){.acuity-frame{height:1150px}}</style>
 <style>.pv-card{display:flex;flex-direction:column;gap:8px;height:100%;box-sizing:border-box;background:#F4EDE2;border-radius:0;padding:28px 24px;color:#504D42}</style>
 <style>.ws-card{display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;background:#F4EDE2;border:1.5px solid #F4EDE2;border-radius:2px;padding:28px 24px;color:#504D42;text-decoration:none;transition:border-color .15s ease,transform .15s ease}.ws-card:hover{border-color:#A94F2C;color:#504D42}.ws-card:focus-visible{outline:2px solid #504D42;outline-offset:2px}.ws-cta{margin-top:10px;font-size:16px;font-weight:500;color:#A94F2C;text-decoration:underline;text-underline-offset:4px}@media (prefers-reduced-motion: no-preference){.ws-card:hover{transform:translateY(-2px)}}</style>
+<style>
+/* Holiday Pass checkout: choose a pass, add details, pay in the window. */
+.hp-sheet{position:fixed;inset:0;background:rgba(244,237,226,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;overflow:auto}
+.hp-sheet.open{display:flex}
+.hp-panel{background:#F4EDE2;border:1px solid #E7C6BD;box-shadow:0 12px 40px rgba(80,77,66,.18);border-radius:8px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px max(4vw,20px) 28px;color:#33312A;font-family:"Avenir Next","DM Sans",system-ui,sans-serif;position:relative;margin:auto}
+.hp-panel h2{margin:0 0 4px;font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:28px;color:#A94F2C}
+.hp-close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#FAFBF9;font-size:22px;cursor:pointer;color:#33312A}
+.hp-step{font-weight:600;margin:18px 0 8px}
+.hp-opt{display:flex;gap:12px;align-items:center;background:#FAFBF9;border:1.5px solid transparent;border-radius:4px;padding:14px 16px;margin-bottom:8px;cursor:pointer}
+.hp-opt:has(input:checked){border-color:#A94F2C}
+.hp-opt input{width:20px;height:20px;accent-color:#A94F2C;margin:0;flex:none}
+.hp-opt b{display:block;font-weight:600}.hp-opt span{font-size:14px;color:#504D42}
+.hp-opt .amt{margin-left:auto;font-family:Georgia,serif;font-size:22px;white-space:nowrap}
+.hp-field{display:block;margin-bottom:12px;font-size:14px;color:#504D42}
+.hp-field input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border:1px solid #E7C6BD;border-radius:4px;background:#FAFBF9;padding:0 12px;font:inherit;font-size:16px;color:#33312A}
+.hp-pay{width:100%;margin-top:8px;cursor:pointer}
+.hp-err{color:#A94F2C;font-size:14px;min-height:20px;margin-top:6px}
+.hp-link{background:none;border:0;color:#A94F2C;font:inherit;font-size:15px;cursor:pointer;padding:0;margin-bottom:12px;text-decoration:underline;text-underline-offset:3px}
+.hp-done{background:#FAFBF9;border-radius:4px;padding:18px;line-height:1.6}
+</style>
 <style id="bloom-patterns">
 .pat{position:relative;isolation:isolate}
 .pat::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;background-size:cover;opacity:.6}
@@ -98,23 +118,23 @@ body{overflow-x:clip}
           <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2;color:#33312A">Drop In</h3>
           <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:48px;line-height:1;color:#33312A">$25</p>
           <p style="margin:0;font-size:16px;line-height:1.5;color:#33312A">One class, whenever suits you. Perfect for a short stay.</p>
-          <a class="btn btn-green-outline" href="/timetable/?pass=holiday" style="margin-top:8px">Book a Drop In</a>
+          <a class="btn btn-green-outline" href="/timetable/?pass=holiday" data-pass="drop-in" style="margin-top:8px">Book a Drop In</a>
         </div>
         <div style="background:#504D42;color:#FAFBF9;border-radius:2px;padding:56px 32px;display:flex;flex-direction:column;gap:16px">
           <span style="align-self:flex-start;background:#FAFBF9;color:#33312A;border-radius:2px;padding:4px 12px;font-size:14px;font-weight:500;line-height:1.4">Recommended</span>
           <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2">1 Week Unlimited Pass</h3>
           <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:56px;line-height:1">$60</p>
           <p style="margin:0;font-size:16px;line-height:1.5">One week of unlimited yoga. Come to as many classes as you like while you're in town.</p>
-          <a class="btn btn-cream btn-on-green" href="/timetable/?pass=holiday" style="margin-top:8px">Get the 1 Week Pass</a>
+          <a class="btn btn-cream btn-on-green" href="/timetable/?pass=holiday" data-pass="holiday-1-week" style="margin-top:8px">Get the 1 Week Pass</a>
         </div>
         <div style="background:#FAFBF9;color:#33312A;border:1.5px solid #A2AEA0;border-radius:2px;padding:40px 32px;display:flex;flex-direction:column;gap:16px">
           <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2;color:#33312A">2 Week Unlimited Pass</h3>
           <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:48px;line-height:1;color:#33312A">$100</p>
           <p style="margin:0;font-size:16px;line-height:1.5;color:#33312A">Two weeks of unlimited yoga, for a longer stay in Ballina.</p>
-          <a class="btn btn-green-outline" href="/timetable/?pass=holiday" style="margin-top:8px">Get the 2 Week Pass</a>
+          <a class="btn btn-green-outline" href="/timetable/?pass=holiday" data-pass="holiday-2-week" style="margin-top:8px">Get the 2 Week Pass</a>
         </div>
       </div>
-      <p style="margin:0;font-size:16px;line-height:1.5;text-align:center">Prices in AUD. Pick your first class on the timetable, then choose your pass when you book.</p>
+      <p style="margin:0;font-size:16px;line-height:1.5;text-align:center">Prices in AUD. Buy your pass here, then book your classes on the timetable.</p>
     </div>
   </section>
 
@@ -160,5 +180,109 @@ body{overflow-x:clip}
   </footer>
 
 </div>
+
+<div class="hp-sheet" id="hpSheet" role="dialog" aria-modal="true" aria-labelledby="hpTitle">
+  <div class="hp-panel">
+    <button class="hp-close" id="hpClose" type="button" aria-label="Close">&times;</button>
+    <h2 id="hpTitle">Your Holiday Pass</h2>
+    <p style="margin:0;font-size:15px;color:#504D42">Buy your pass now, then book your classes on the timetable.</p>
+    <form id="hpForm" novalidate>
+      <div class="hp-step">1. Choose your pass</div>
+      <label class="hp-opt"><input type="radio" name="hpPass" value="drop-in"><div><b>Drop In</b><span>One class, whenever suits you.</span></div><div class="amt">$25</div></label>
+      <label class="hp-opt"><input type="radio" name="hpPass" value="holiday-1-week"><div><b>1 Week Unlimited Pass</b><span>As many classes as you like for 7 days.</span></div><div class="amt">$60</div></label>
+      <label class="hp-opt"><input type="radio" name="hpPass" value="holiday-2-week"><div><b>2 Week Unlimited Pass</b><span>As many classes as you like for 14 days.</span></div><div class="amt">$100</div></label>
+      <div class="hp-step">2. Your details</div>
+      <label class="hp-field">Full name<input id="hpName" autocomplete="name" required></label>
+      <label class="hp-field">Email<input id="hpEmail" type="email" autocomplete="email" required></label>
+      <label class="hp-field">Mobile<input id="hpPhone" type="tel" autocomplete="tel"></label>
+      <div class="hp-err" id="hpErr"></div>
+      <button class="btn btn-primary hp-pay" id="hpPay" type="submit">Continue to payment</button>
+    </form>
+    <div id="hpPaybox" hidden>
+      <button class="hp-link" id="hpBack" type="button">&larr; Back to pass options</button>
+      <div id="hpStripe"></div>
+    </div>
+    <div class="hp-done" id="hpDone" hidden></div>
+  </div>
+</div>
+<script>
+(function () {
+  var FN = 'https://iypzxiwqxqbgjtlvvjbx.supabase.co/functions/v1/stripe-checkout';
+  var KEY = 'sb_publishable_pGkYCEEpCay3d1BRUnAqAQ_aAf-G5es';
+  var $ = function (id) { return document.getElementById(id); };
+  var embedded = null, stripeJs = null;
+  function call(body) {
+    return fetch(FN, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'ERROR'); return j; }); });
+  }
+  function loadStripe() {
+    return stripeJs || (stripeJs = new Promise(function (ok, no) {
+      if (window.Stripe) return ok();
+      var s = document.createElement('script'); s.src = 'https://js.stripe.com/dahlia/stripe.js';
+      s.onload = ok; s.onerror = function () { stripeJs = null; no(new Error('STRIPE_JS')); }; document.head.appendChild(s);
+    }));
+  }
+  function showForm() {
+    if (embedded) { embedded.destroy(); embedded = null; }
+    $('hpPaybox').hidden = true; $('hpDone').hidden = true; $('hpForm').hidden = false;
+    $('hpPay').disabled = false; $('hpPay').textContent = 'Continue to payment';
+  }
+  function open(pass) {
+    var r = document.querySelector('input[name=hpPass][value="' + pass + '"]') || document.querySelector('input[name=hpPass]');
+    r.checked = true; $('hpErr').textContent = ''; showForm();
+    $('hpSheet').classList.add('open'); document.body.style.overflow = 'hidden'; $('hpName').focus();
+  }
+  function close() { showForm(); $('hpSheet').classList.remove('open'); document.body.style.overflow = ''; }
+  document.querySelectorAll('[data-pass]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); open(a.dataset.pass); });
+  });
+  $('hpClose').addEventListener('click', close);
+  $('hpBack').addEventListener('click', showForm);
+  $('hpSheet').addEventListener('click', function (e) { if (e.target.id === 'hpSheet') close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('hpSheet').classList.contains('open')) close(); });
+  var ERRORS = {BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.', STRIPE_JS: 'Payment could not load. Please check your connection and try again.'};
+  $('hpForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('hpName').value.trim(), email = $('hpEmail').value.trim();
+    if (!name) { $('hpErr').textContent = ERRORS.BAD_NAME; $('hpName').focus(); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { $('hpErr').textContent = ERRORS.BAD_EMAIL; $('hpEmail').focus(); return; }
+    $('hpErr').textContent = ''; $('hpPay').disabled = true; $('hpPay').textContent = 'Opening secure payment…';
+    Promise.all([call({action: 'create', product: document.querySelector('input[name=hpPass]:checked').value, name: name, email: email,
+      phone: $('hpPhone').value.trim(), return_url: location.href.split(/[?#]/)[0]}), loadStripe()]).then(function (res) {
+      var body = res[0], stripe = Stripe(body.publishable_key);
+      var make = (stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout).bind(stripe);
+      return make({fetchClientSecret: function () { return Promise.resolve(body.client_secret); }, onComplete: function () { paid(body.checkout_id); }})
+        .then(function (ec) { embedded = ec; $('hpForm').hidden = true; $('hpPaybox').hidden = false; ec.mount('#hpStripe'); });
+    }).catch(function (err) {
+      $('hpErr').textContent = ERRORS[err.message] || 'Something went wrong. Please try again.';
+      $('hpPay').disabled = false; $('hpPay').textContent = 'Continue to payment';
+    });
+  });
+  function untilText(iso) {
+    return new Intl.DateTimeFormat('en-AU', {timeZone: 'Australia/Sydney', weekday: 'long', day: 'numeric', month: 'long'}).format(new Date(new Date(iso).getTime() - 1));
+  }
+  function paid(id) {
+    if (embedded) { embedded.destroy(); embedded = null; }
+    $('hpForm').hidden = true; $('hpPaybox').hidden = true; $('hpDone').hidden = false;
+    $('hpDone').textContent = 'Payment received. Setting up your pass…';
+    var tries = 0;
+    (function check() {
+      call({action: 'status', checkout_id: id}).catch(function () { return {}; }).then(function (res) {
+        if (res.status !== 'paid' && ++tries < 6) return setTimeout(check, 2000);
+        var what = res.product || 'pass';
+        $('hpDone').innerHTML = res.status === 'paid'
+          ? '<b>Thank you, your ' + what.replace(/[<&]/g, '') + ' is ready.</b> ' +
+            (res.expires_at ? 'Use it for as many classes as you like until ' + untilText(res.expires_at) + '. ' : '') +
+            'To book, log in on the timetable with this email (or sign in with Google using it) and your pass is used when you book. A receipt is on its way to your email.' +
+            '<a class="btn btn-primary" href="/timetable/?pass=holiday#login" style="margin-top:16px;width:100%;box-sizing:border-box">Book your classes</a>'
+          : '<b>Payment received.</b> We are still setting up your pass. If it does not show when you log in on the timetable, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
+      });
+    })();
+  }
+  /* Coming back from a payment method that redirects: show the result. */
+  var back = new URLSearchParams(location.search).get('paid');
+  if (back && /^cs_\w+$/.test(back)) { $('hpSheet').classList.add('open'); history.replaceState(null, '', location.pathname); paid(back); }
+})();
+</script>
 </body>
 </html>
