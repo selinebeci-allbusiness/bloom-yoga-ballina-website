@@ -130,9 +130,9 @@ html.free-only #payStep,html.free-only #opts{display:none}
   <p class="notice" id="notice" hidden></p>
   <p class="notice" id="paynote" role="status" hidden></p>
   <div class="week">
-    <button class="arrow" id="prev" aria-label="Previous week">&#8249;</button>
+    <button class="arrow" id="prev" aria-label="Previous week" hidden style="display:none">&#8249;</button>
     <div class="days" id="days"></div>
-    <button class="arrow" id="next" aria-label="Next week">&#8250;</button>
+    <button class="arrow" id="next" aria-label="Next week" hidden style="display:none">&#8250;</button>
   </div>
   <div class="range"><span id="range"></span></div>
   <div id="list"></div>
@@ -227,6 +227,8 @@ const booked = new Set();
 let weekStart, filter = 'all', selectedDay = null, current = null;
 
 /* Monday of the week containing date string s (YYYY-MM-DD), as a UTC-noon Date to dodge DST edges. */
+/* The timetable always shows the 7 days starting today (bookings open a week ahead). */
+const todayStart = () => new Date(ymd(new Date()) + 'T12:00:00Z');
 const mondayOf = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d; };
 const addDays = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x; };
 const key = d => d.toISOString().slice(0, 10);
@@ -278,15 +280,16 @@ async function load() {
   selectedDay = first && ymd(new Date(first.starts_at)) > today ? ymd(new Date(first.starts_at)) : today;
   /* Links from the website can open a given day, e.g. a workshop card: /timetable/?date=2027-02-07 */
   const askedDay = new URLSearchParams(location.search).get('date');
-  if (/^\d{4}-\d{2}-\d{2}$/.test(askedDay || '') && askedDay >= today) selectedDay = askedDay;
-  weekStart = mondayOf(selectedDay);
+  weekStart = todayStart();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(askedDay || '') && askedDay >= today && askedDay <= key(addDays(weekStart, 6))) selectedDay = askedDay;
+  if (selectedDay > key(addDays(weekStart, 6))) selectedDay = today;
   render();
   /* Coming back from Google sign-in started in the Book Now window: reopen that class. */
   const resume = sessionStorage.getItem('bloomResume');
   if (resume) {
     sessionStorage.removeItem('bloomResume');
     const s = sessions.find(x => String(x.id) === resume);
-    if (s) { selectedDay = ymd(new Date(s.starts_at)); weekStart = mondayOf(selectedDay); render(); openCheckout(resume); }
+    if (s) { selectedDay = ymd(new Date(s.starts_at)); weekStart = todayStart(); render(); openCheckout(resume); }
   }
 }
 
