@@ -53,6 +53,10 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .desc.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .more{border:0;background:none;color:var(--tc);padding:4px 0;font:inherit;font-size:14px;cursor:pointer}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted);margin-top:6px}
+.cancel{background:none;border:1.5px solid var(--line);color:var(--soft);border-radius:4px;font:inherit;font-size:13px;padding:0 10px;min-height:30px;cursor:pointer}
+.cancel:hover{border-color:var(--tc);color:var(--tc)}
+.cnote{font-size:13px;color:var(--soft);max-width:220px;margin:0;text-align:right}
+.side .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .price{font-family:Georgia,serif;font-size:22px;white-space:nowrap}
 .price small{display:block;font-family:inherit;font-size:13px;color:var(--muted)}
@@ -232,7 +236,8 @@ async function sb(path, opts = {}) {
 }
 
 async function load() {
-  const from = new Date().toISOString(), to = new Date(Date.now() + 200*864e5).toISOString();
+  /* Booking stays open until 5 minutes after a class starts. */
+  const from = new Date(Date.now() - 5*60000).toISOString(), to = new Date(Date.now() + 200*864e5).toISOString();
   try {
     const [s, p, sp] = await Promise.all([
       sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
@@ -289,6 +294,24 @@ function render() {
   post();
 }
 
+/* Book / Booked + Cancel / Closed. Cancelling 12+ hours ahead is free (the class goes back to the package);
+   later than that it is a late cancel and nothing is returned. */
+let confirmCancel = null;
+function sideFor(s, left) {
+  const id = String(s.id), now = Date.now(), start = +new Date(s.starts_at);
+  if (booked.has(id)) {
+    if (start <= now) return '<button class="book" disabled>Booked</button>';
+    if (confirmCancel === id) {
+      const late = start - now < 12 * 3600e3;
+      return `<p class="cnote">${late ? '<b>Late cancel:</b> this class is less than 12 hours away, so it won\'t go back to your package.' : 'Cancel this class? It goes back to your package.'}</p>
+        <div class="row"><button class="cancel" data-keep="${esc(id)}">Keep it</button><button class="book" data-cancelyes="${esc(id)}" data-late="${late ? 1 : ''}">Yes, cancel</button></div>`;
+    }
+    return '<div class="row"><button class="book" disabled>Booked</button><button class="cancel" data-cancel="' + esc(id) + '">Cancel</button></div>';
+  }
+  if (start + 5 * 60000 <= now) return '<button class="book" disabled>Closed</button>';
+  return `<button class="book" data-id="${esc(id)}" ${left ? '' : 'disabled'}>${left ? 'Book now' : 'Full'}</button>`;
+}
+
 function card(s) {
   const st = new Date(s.starts_at), en = new Date(s.ends_at), mins = Math.round((en - st) / 60000);
   const left = spots[s.id] ?? s.capacity, isW = s.kind === 'workshop';
@@ -301,8 +324,7 @@ function card(s) {
       <p>${esc(s.teacher_name || TEACHER)} · ${esc(SHORT_LOCATION)}</p>
     </div>
     <div class="side">
-      ${booked.has(String(s.id)) ? '<button class="book" disabled>Booked</button>'
-        : `<button class="book" data-id="${esc(s.id)}" ${left ? '' : 'disabled'}>${left ? 'Book now' : 'Full'}</button>`}
+      ${sideFor(s, left)}
     </div>
   </article>`;
 }
@@ -387,6 +409,19 @@ document.addEventListener('click', e => {
     selectedDay = wk.find(k => sessions.some(x => ymd(new Date(x.starts_at)) === k && matches(x))) || wk[0]; render(); }
   else if (t.classList.contains('more')) { const p = t.previousElementSibling; p.classList.toggle('clip'); t.textContent = p.classList.contains('clip') ? 'Show more' : 'Show less'; post(); }
   else if (t.dataset.id) openCheckout(t.dataset.id);
+  else if (t.dataset.cancel) { confirmCancel = t.dataset.cancel; render(); }
+  else if (t.dataset.keep) { confirmCancel = null; render(); }
+  else if (t.dataset.cancelyes) {
+    const id = t.dataset.cancelyes; t.disabled = true; t.textContent = 'Cancelling…';
+    window.bloomCancel(id, !!t.dataset.late).then(() => {
+      booked.delete(id); confirmCancel = null;
+      spots[id] = (spots[id] ?? 0) + 1; render();
+    }).catch(err => {
+      if (err.message === 'LATE_CANCEL_CONFIRM') { render(); return; }
+      t.disabled = false; t.textContent = 'Yes, cancel';
+      t.closest('.side').querySelector('.cnote').textContent = err.message === 'CLASS_STARTED' ? 'This class has already started.' : 'Sorry, that did not work. Please try again.';
+    });
+  }
   else if (t.id === 'close') closeSheet();
 });
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
@@ -582,6 +617,12 @@ async function loadStatus() {
   }
   document.dispatchEvent(new Event('bloom:status'));
 }
+window.bloomCancel = async (id, late) => {
+  const { data, error } = await sb.rpc('cancel_booking', {p_session_id: id, p_confirm_late: late});
+  if (error) throw new Error(error.message);
+  loadStatus();
+  return data;
+};
 window.bloomAccessToken = async () => (await sb.auth.getSession()).data.session?.access_token;
 window.bloomBookWithPass = async id => {
   const { data, error } = await sb.rpc('book_workshop_with_pass', {p_session_id: id});
