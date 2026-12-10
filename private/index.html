@@ -42,7 +42,7 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 .hp-opt input{width:20px;height:20px;accent-color:#A94F2C;margin:0;flex:none}
 .hp-opt b{display:block;font-weight:600}.hp-opt span{font-size:14px;color:#504D42}
 .hp-opt .amt{margin-left:auto;font-family:Georgia,serif;font-size:22px;white-space:nowrap}
-.hp-field[hidden]{display:none}
+.hp-field[hidden],.hp-opt[hidden]{display:none}
 .hp-field{display:block;margin-bottom:12px;font-size:14px;color:#504D42}
 .hp-field input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border:1px solid #E7C6BD;border-radius:4px;background:#FAFBF9;padding:0 12px;font:inherit;font-size:16px;color:#33312A}
 .hp-pay{width:100%;margin-top:8px;cursor:pointer}
@@ -53,9 +53,17 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 .hp-who{background:#FAFBF9;border-radius:4px;padding:14px 16px;margin-bottom:8px}
 .hp-small{font-size:14px;color:#504D42;margin:4px 0 12px}
 .hp-note{background:#A2AEA0;color:#33312A;border-radius:4px;padding:12px 14px;font-size:15px;margin:14px 0 0}
+.pv-days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.pv-day{flex:none;min-width:64px;min-height:56px;border:1.5px solid #E7C6BD;border-radius:4px;background:#FAFBF9;color:#33312A;font:inherit;font-size:13px;line-height:1.3;cursor:pointer;padding:6px 8px}
+.pv-day b{display:block;font-size:17px;font-weight:600}
+.pv-day[aria-pressed=true]{border-color:#A94F2C;background:#A94F2C;color:#FAFBF9}
+.pv-day:disabled{opacity:.45;cursor:default}
+.pv-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.pv-slot{min-height:44px;border:1.5px solid #E7C6BD;border-radius:4px;background:#FAFBF9;color:#33312A;font:inherit;font-size:15px;cursor:pointer}
+.pv-slot[aria-pressed=true]{border-color:#A94F2C;box-shadow:inset 0 0 0 1px #A94F2C;font-weight:600}
+.pv-empty{font-size:14px;color:#504D42;margin:0}
 .hp-done{background:#FAFBF9;border-radius:4px;padding:18px;line-height:1.6}
 </style>
-<style>.acuity-frame{display:block;width:100%;height:900px;border:0;background:#F4EDE2;border-radius:2px}@media (max-width:640px){.acuity-frame{height:1150px}}</style>
 <style>.pv-card{display:flex;flex-direction:column;gap:8px;height:100%;box-sizing:border-box;background:#F4EDE2;border-radius:0;padding:28px 24px;color:#504D42}</style>
 <style>.ws-card{display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;background:#F4EDE2;border:1.5px solid #F4EDE2;border-radius:2px;padding:28px 24px;color:#504D42;text-decoration:none;transition:border-color .15s ease,transform .15s ease}.ws-card:hover{border-color:#A94F2C;color:#504D42}.ws-card:focus-visible{outline:2px solid #504D42;outline-offset:2px}.ws-cta{margin-top:10px;font-size:16px;font-weight:500;color:#A94F2C;text-decoration:underline;text-underline-offset:4px}@media (prefers-reduced-motion: no-preference){.ws-card:hover{transform:translateY(-2px)}}</style>
 <style id="bloom-patterns">
@@ -130,9 +138,10 @@ body{overflow-x:clip}
         </div>
         <img class="pv-photo" src="/images/selin-blocks-studio.webp" alt="Selin smiling in a low lunge, forearms resting on two cork blocks, in a bright studio" style="aspect-ratio:4/5;object-position:50% 40%">
       </div>
-      <div id="book" style="flex:1 1 420px;min-width:0;scroll-margin-top:16px">
-        <iframe class="acuity-frame" src="https://authenticselfhypnotherapy.as.me/?appointmentType=100537471" title="Book a private yoga session with Selin"></iframe>
-        <p style="margin:8px 0 0;font-size:14px;line-height:1.5">Calendar not loading? <a href="https://authenticselfhypnotherapy.as.me/?appointmentType=100537471" target="_blank" rel="noopener" style="color:#33312A;text-underline-offset:3px">Open the booking page in a new tab</a>.</p>
+      <div id="book" style="flex:1 1 420px;min-width:0;scroll-margin-top:16px;background:#F4EDE2;border-radius:2px;padding:32px 28px;color:#504D42;align-self:stretch">
+        <p style="margin:0 0 8px;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:28px;line-height:1.2;color:#A94F2C">Pick a time that suits you</p>
+        <p style="margin:0 0 20px;line-height:1.6">Private sessions run every day at 7am, 8am, 9am, 12pm, 2pm, 4pm, 5pm and 6pm. Choose single session or the weekly plan, pick your time, and you're booked. Bookings open 7 days ahead.</p>
+        <a class="btn btn-primary" href="#private" data-pass="private-session">See available times</a>
       </div>
       </div>
     </div>
@@ -229,7 +238,12 @@ body{overflow-x:clip}
       <div class="hp-step">1. Choose your option</div>
       <label class="hp-opt"><input type="radio" name="hpPass" value="private-session"><div><b>Single session</b><span>One private class with Selin, whenever suits you.</span></div><div class="amt">$120</div></label>
       <label class="hp-opt"><input type="radio" name="hpPass" value="private-weekly-plan"><div><b>Weekly plan</b><span>One private class with Selin every week, billed weekly.</span></div><div class="amt">$100<span style="font-family:'Avenir Next','DM Sans',system-ui,sans-serif;font-size:14px"> /week</span></div></label>
-      <div class="hp-step">2. Your account</div>
+      <label class="hp-opt" id="hpMineWrap" hidden><input type="radio" name="hpPass" value="mine"><div><b id="hpMineName">Use my weekly plan</b><span id="hpMineNote">Included in your plan.</span></div><div class="amt">Included</div></label>
+      <div class="hp-step">2. Choose a time</div>
+      <div class="pv-days" id="pvDays" role="group" aria-label="Day"></div>
+      <div class="pv-slots" id="pvSlots" role="group" aria-label="Time"></div>
+      <p class="hp-small" style="margin-top:8px">Sessions are 60 minutes. Bookings open 7 days ahead.</p>
+      <div class="hp-step" id="hpAcctStep">3. Your account</div>
       <div class="hp-who" id="hpWho" hidden></div>
       <div id="hpNew">
         <button class="hp-google" id="hpGoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span id="hpGoogleLabel">Create account with Google</span></button>
@@ -278,6 +292,61 @@ const loadStripe = () => stripeJs || (stripeJs = new Promise((ok, no) => {
 
 const passOf = () => document.querySelector('input[name=hpPass]:checked')?.value;
 
+/* Private Yoga times come from the booking system (class_sessions with kind 'private', one person each),
+   so times added or removed in the admin calendar show here. Only the next 7 days can be booked. */
+const TZ = 'Australia/Sydney';
+const fmtT = (d, o) => new Intl.DateTimeFormat('en-AU', {timeZone: TZ, ...o}).format(new Date(d));
+const dayKey = d => new Intl.DateTimeFormat('en-CA', {timeZone: TZ}).format(new Date(d));
+let slots = [], pickedDay = null, pickedSlot = null;
+async function loadSlots() {
+  const from = new Date().toISOString(), to = new Date(Date.now() + 7 * 864e5).toISOString();
+  const [rows, spots] = await Promise.all([
+    sb.from('class_sessions').select('id,starts_at,ends_at,capacity').eq('kind', 'private').eq('status', 'scheduled')
+      .gt('starts_at', from).lte('starts_at', to).order('starts_at'),
+    sb.rpc('class_spots', {p_from: from, p_to: to})
+  ]);
+  const left = Object.fromEntries((spots.data || []).map(r => [r.session_id, r.spots_left]));
+  slots = (rows.data || []).filter(r => (left[r.id] ?? r.capacity) > 0);
+  paintSlots();
+}
+function paintSlots() {
+  const days = [];
+  for (let i = 0; i < 8; i++) days.push(dayKey(Date.now() + i * 864e5));
+  const byDay = k => slots.filter(x => dayKey(x.starts_at) === k);
+  if (!pickedDay || !byDay(pickedDay).length) pickedDay = days.find(k => byDay(k).length) || days[0];
+  $('pvDays').innerHTML = days.map(k => {
+    const d = k + 'T12:00:00+11:00', n = byDay(k).length;
+    return `<button type="button" class="pv-day" data-day="${k}" aria-pressed="${k === pickedDay}" ${n ? '' : 'disabled'}>${fmtT(d, {weekday: 'short'})}<b>${fmtT(d, {day: 'numeric'})}</b></button>`;
+  }).join('');
+  const list = byDay(pickedDay);
+  if (pickedSlot && !slots.some(x => x.id === pickedSlot)) pickedSlot = null;
+  $('pvSlots').innerHTML = list.length
+    ? list.map(x => `<button type="button" class="pv-slot" data-slot="${esc(x.id)}" aria-pressed="${x.id === pickedSlot}">${esc(fmtT(x.starts_at, {hour: 'numeric', minute: '2-digit'}).replace(':00', '').replace(/\s/g, ''))}</button>`).join('')
+    : '<p class="pv-empty">No times are free in the next 7 days. Please email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will find one.</p>';
+}
+$('pvDays').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { pickedDay = b.dataset.day; paintSlots(); } });
+$('pvSlots').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) { pickedSlot = b.dataset.slot; paintSlots(); $('hpErr').textContent = ''; } });
+
+/* Logged in with a Private Yoga plan or an unused single session: offer to use it, no payment. */
+let mine = null;
+async function loadMine() {
+  mine = null;
+  if (user) {
+    const [m, p] = await Promise.all([
+      sb.from('memberships').select('status,products(slug,name)').eq('status', 'active'),
+      sb.from('student_passes').select('credits_total,credits_used,status,products(slug,name)').eq('status', 'active')
+    ]);
+    if ((m.data || []).some(x => x.products?.slug === 'private-weekly-plan')) mine = {name: 'Use my weekly plan', note: 'One private class each week is included.'};
+    else if ((p.data || []).some(x => x.products?.slug === 'private-session' && x.credits_used < x.credits_total)) mine = {name: 'Use my paid private session', note: 'You have one session ready to book.'};
+  }
+  $('hpMineWrap').hidden = !mine;
+  if (mine) { $('hpMineName').textContent = mine.name; $('hpMineNote').textContent = mine.note; document.querySelector('input[name=hpPass][value=mine]').checked = true; }
+  else if (passOf() === 'mine') document.querySelector('input[name=hpPass]').checked = true;
+  syncPay();
+}
+function syncPay() { $('hpPay').textContent = passOf() === 'mine' ? 'Book this time' : 'Continue to payment'; }
+document.querySelectorAll('input[name=hpPass]').forEach(r => r.addEventListener('change', syncPay));
+
 /* Account step: logged in shows who is buying; otherwise create an account (default) or log in. */
 const nameOf = u => u?.user_metadata?.full_name || u?.user_metadata?.name || '';
 function setMode(m) {
@@ -297,11 +366,11 @@ function paintWho() {
 }
 $('hpSwitch').addEventListener('click', () => setMode(mode === 'up' ? 'in' : 'up'));
 $('hpWho').addEventListener('click', async e => { if (e.target.id === 'hpNotYou') { await sb.auth.signOut(); } });
-sb.auth.onAuthStateChange((_, session) => { user = session?.user || null; paintWho(); });
+sb.auth.onAuthStateChange((_, session) => { user = session?.user || null; paintWho(); setTimeout(loadMine, 0); });
 
 /* Google: remember the choice, sign in full-page, and come back to this window. */
 $('hpGoogle').addEventListener('click', async () => {
-  sessionStorage.setItem('bloomPrivateResume', JSON.stringify({pass: passOf()}));
+  sessionStorage.setItem('bloomPrivateResume', JSON.stringify({pass: passOf(), slot: pickedSlot, day: pickedDay}));
   const { error } = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
   if (error) $('hpErr').textContent = 'Google sign-in is not available right now. Please use your email instead.';
 });
@@ -309,11 +378,13 @@ $('hpGoogle').addEventListener('click', async () => {
 function showForm() {
   if (embedded) { embedded.destroy(); embedded = null; }
   $('hpPaybox').hidden = true; $('hpDone').hidden = true; $('hpForm').hidden = false;
-  $('hpPay').disabled = false; $('hpPay').textContent = 'Continue to payment';
+  $('hpPay').disabled = false; syncPay();
 }
-function open(pass) {
+function open(pass, slot, day) {
   const r = document.querySelector(`input[name=hpPass][value="${pass}"]`) || document.querySelector('input[name=hpPass]');
   r.checked = true; $('hpErr').textContent = ''; showForm(); paintWho();
+  if (slot) pickedSlot = slot; if (day) pickedDay = day;
+  loadSlots(); loadMine();
   $('hpSheet').classList.add('open'); document.body.style.overflow = 'hidden';
 }
 function close() { showForm(); $('hpSheet').classList.remove('open'); document.body.style.overflow = ''; }
@@ -324,14 +395,27 @@ $('hpSheet').addEventListener('click', e => { if (e.target.id === 'hpSheet') clo
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('hpSheet').classList.contains('open')) close(); });
 
 const ERRORS = {BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.',
-  ALREADY_SUBSCRIBED: 'You are already on the weekly plan. Your weekly class is in My Account.',
+  ALREADY_SUBSCRIBED: 'You are already on the weekly plan. Choose "Use my weekly plan" above.',
+  NO_SLOT: 'Please choose a time.', CLASS_FULL: 'Sorry, that time was just taken. Please choose another.',
+  ALREADY_BOOKED: 'You are already booked at that time.', TOO_FAR_AHEAD: 'Bookings open 7 days ahead. Please choose a time in the next week.',
+  CLASS_UNAVAILABLE: 'Sorry, that time is no longer available. Please choose another.',
+  WEEKLY_PLAN_USED: 'Your weekly plan already has a session booked that week. Please choose a time in another week.',
+  NO_PACKAGE: 'Your plan or session does not cover this time. Please choose single session or weekly plan.',
   STRIPE_JS: 'Payment could not load. Please check your connection and try again.'};
 $('hpForm').addEventListener('submit', async e => {
   e.preventDefault();
   const err = t => { $('hpErr').textContent = t; };
   let name = nameOf(user), email = user?.email || '', phone = user?.user_metadata?.phone || '', note = '';
   $('hpPay').disabled = true;
+  const slot = slots.find(x => x.id === pickedSlot);
   try {
+    if (!slot) throw new Error('NO_SLOT');
+    if (passOf() === 'mine' && user) {
+      $('hpPay').textContent = 'Booking…';
+      const { error } = await sb.rpc('book_class_with_my_package', {p_session_id: slot.id});
+      if (error) throw new Error(error.message);
+      return done({status: 'booked', class: {starts_at: slot.starts_at}}, '');
+    }
     if (!user) {
       email = $('hpEmail').value.trim(); const pw = $('hpPassword').value;
       if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('BAD_EMAIL');
@@ -352,7 +436,7 @@ $('hpForm').addEventListener('submit', async e => {
       }
     }
     $('hpPay').textContent = 'Opening secure payment…';
-    const [body] = await Promise.all([call({action: 'create', product: passOf(), name, email, phone,
+    const [body] = await Promise.all([call({action: 'create', session_id: slot.id, product: passOf(), name, email, phone,
       return_url: location.origin + location.pathname}), loadStripe()]);
     const stripe = Stripe(body.publishable_key);
     const make = (stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout).bind(stripe);
@@ -360,35 +444,42 @@ $('hpForm').addEventListener('submit', async e => {
     $('hpForm').hidden = true; $('hpPaybox').hidden = false; embedded.mount('#hpStripe');
   } catch (ex) {
     err(ERRORS[ex.message] || (/^[A-Z_]+$/.test(ex.message) ? 'Something went wrong. Please try again.' : ex.message));
-    $('hpPay').disabled = false; $('hpPay').textContent = 'Continue to payment';
+    if (['CLASS_FULL', 'CLASS_UNAVAILABLE'].includes(ex.message)) { pickedSlot = null; loadSlots(); }
+    $('hpPay').disabled = false; syncPay();
   }
 });
 
 async function paid(id, note = '') {
   if (embedded) { embedded.destroy(); embedded = null; }
   $('hpForm').hidden = true; $('hpPaybox').hidden = true; $('hpDone').hidden = false;
-  $('hpDone').textContent = 'Payment received. Setting things up…';
+  $('hpDone').textContent = 'Payment received. Booking your time…';
   let res = {};
   for (let i = 0; i < 6; i++) {
     res = await call({action: 'status', checkout_id: id}).catch(() => ({}));
-    if (res.status === 'paid') break;
+    if (['booked', 'not_booked', 'paid'].includes(res.status)) break;
     await new Promise(ok => setTimeout(ok, 2000));
   }
-  const weekly = res.kind === 'private_plan';
-  $('hpDone').innerHTML = res.status === 'paid'
-    ? `<b>Thank you, your ${esc(weekly ? 'weekly plan has started' : 'private session is paid')}.</b> ` + esc(note) +
-      (weekly ? 'You are billed weekly and can cancel anytime. ' : '') +
-      'Next, choose a time with Selin in the calendar on this page. A receipt is on its way to your email.' +
-      '<a class="btn btn-primary" id="hpPickTime" href="#book" style="margin-top:16px;width:100%;box-sizing:border-box">Choose your time</a>'
-    : '<b>Payment received.</b> We are still setting things up. If you do not get a receipt soon, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
+  done(res, note);
 }
-$('hpDone').addEventListener('click', e => { if (e.target.id === 'hpPickTime') close(); });
+function done(res, note) {
+  $('hpForm').hidden = true; $('hpPaybox').hidden = true; $('hpDone').hidden = false;
+  const weekly = res.kind === 'private_plan';
+  const when = res.class?.starts_at ? fmtT(res.class.starts_at, {weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit'}) : '';
+  $('hpDone').innerHTML = res.status === 'booked'
+    ? `<b>You're booked!</b> Your private session with Selin is on ${esc(when)} at 2/11 Westland Place, West Ballina. ` + esc(note) +
+      (weekly ? 'Your weekly plan has started: you are billed weekly and can cancel anytime. Book each week\'s session here with "Use my weekly plan". ' : '') +
+      'You can see it in <a href="/account/">My Account</a>.'
+    : ['not_booked', 'paid'].includes(res.status)
+    ? '<b>Payment received.</b> That time was taken while you paid, so your session is saved for you: open this window again and choose another time with "Use my ' + (weekly ? 'weekly plan' : 'paid private session') + '".'
+    : '<b>Payment received.</b> We are still setting things up. If you do not get a receipt soon, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
+  loadSlots(); loadMine();
+}
 
 setMode('up');
 user = (await sb.auth.getSession()).data.session?.user || null; paintWho();
 /* Back from Google sign-in: reopen the window with their choice. */
 const resume = sessionStorage.getItem('bloomPrivateResume');
-if (resume) { sessionStorage.removeItem('bloomPrivateResume'); try { open(JSON.parse(resume).pass); } catch (e) {} }
+if (resume) { sessionStorage.removeItem('bloomPrivateResume'); try { const r = JSON.parse(resume); open(r.pass, r.slot, r.day); } catch (e) {} }
 /* Back from a payment method that redirects: show the result. */
 const back = new URLSearchParams(location.search).get('paid');
 if (back && /^cs_\w+$/.test(back)) { $('hpSheet').classList.add('open'); history.replaceState(null, '', location.pathname); paid(back); }
