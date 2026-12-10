@@ -137,8 +137,8 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
       <div id="opts"></div>
       <div class="local" id="local" hidden>
         <b>Where are you based?</b>
-        <label><input type="radio" name="where" value="local"> Option 1: I am local to Ballina or surrounding suburbs.</label>
-        <label><input type="radio" name="where" value="visiting"> Option 2: I am on a holiday, temporarily visiting the area.</label>
+        <label><input type="radio" name="where" value="local"> I am local to Ballina or surrounding suburbs.</label>
+        <label><input type="radio" name="where" value="visiting"> I am on a holiday, temporarily visiting the area.</label>
         <div class="away" id="away" hidden>The First Class Free package is only for locals. If you are visiting, either go to the <a href="/holiday-pass">Holiday Pass</a> package options in the main menu or choose a <button type="button" id="toDropIn">Drop In</button> on this page.</div>
       </div>
       <div id="rest">
@@ -230,7 +230,7 @@ async function load() {
   try {
     const [s, p, sp] = await Promise.all([
       sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
-      sb('/rest/v1/products?select=slug,name,description,kind,price_cents,credits,billing_interval,one_per_student,applies_to&is_active=eq.true&order=sort_order'),
+      sb('/rest/v1/products?select=slug,name,description,kind,price_cents,credits,billing_interval,one_per_student,applies_to&is_active=eq.true&is_public=eq.true&order=sort_order'),
       sb('/rest/v1/rpc/class_spots', {method: 'POST', body: JSON.stringify({p_from: from, p_to: to})})
     ]);
     sessions = s; products = p.length ? p : FALLBACK_PRODUCTS; live = true;
@@ -375,9 +375,38 @@ $('form').addEventListener('submit', e => {
   if (freeSel && !document.querySelector('input[name=where]:checked')) { $('ferr').textContent = 'Please tell us whether you are local or visiting.'; return; }
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) { $('ferr').textContent = 'Please add your name and a valid email.'; return; }
   $('ferr').textContent = '';
+  if (freeSel) { bookFree(name, email, $('fphone').value.trim()); return; }
   $('fmsg').style.display = 'block';
-  $('fmsg').textContent = 'Preview only: payments and confirmations are not connected yet, so no booking was made.';
+  $('fmsg').textContent = 'Preview only: payments are not connected yet, so no booking was made.';
 });
+
+/* First Class Free: no payment, so book the spot straight away. */
+const FREE_ERRORS = {
+  FREE_CLASS_USED: 'You have already had your free class with us. Choose a Drop In or another package to book this class.',
+  CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
+  CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
+  BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.'
+};
+async function bookFree(name, email, phone) {
+  if (!live) { $('ferr').textContent = 'Bookings are not available right now. Please try again soon.'; return; }
+  $('fpay').disabled = true; $('fpay').textContent = 'Booking…';
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/book_first_class', {method: 'POST',
+      headers: {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({p_session_id: current.id, p_name: name, p_email: email, p_phone: phone || null})});
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.message || 'ERROR');
+    const st = new Date(current.starts_at);
+    spots[current.id] = Math.max((spots[current.id] ?? current.capacity) - 1, 0);
+    $('fpay').textContent = 'Booked';
+    $('fmsg').style.display = 'block';
+    $('fmsg').innerHTML = `<b>You're booked!</b> See you at ${esc(current.title || current.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. Allow about 5 minutes to park and walk.`;
+    render();
+  } catch (err) {
+    $('ferr').textContent = FREE_ERRORS[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
+    $('fpay').disabled = false; total();
+  }
+}
 
 load();
 }
