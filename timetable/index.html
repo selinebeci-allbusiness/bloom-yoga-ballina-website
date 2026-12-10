@@ -147,9 +147,11 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
       <div class="step">2. Your details</div>
       <div class="who" id="cwho"></div>
       <p class="guest" id="cguest">Or book as a guest:</p>
+      <div id="guestFields">
       <label class="field"><span>Full name</span><input id="fname" autocomplete="name" required></label>
       <label class="field"><span>Email</span><input id="femail" type="email" autocomplete="email" required></label>
       <label class="field"><span>Mobile</span><input id="fphone" type="tel" autocomplete="tel"></label>
+      </div>
       <div class="total"><span>Total today</span><b id="ftotal">$0</b></div>
       <div class="err" id="ferr"></div>
       <button class="book pay" id="fpay" type="submit">Continue</button>
@@ -530,8 +532,8 @@ function paintBar() {
 /* Fill the checkout details for a logged-in student. */
 function prefill() {
   if (!user) return;
-  if (!$('fname').value) $('fname').value = nameOf(user);
-  if (!$('femail').value) $('femail').value = user.email || '';
+  if (nameOf(user)) $('fname').value = nameOf(user);
+  $('femail').value = user.email || '';
   if (!$('fphone').value) $('fphone').value = user.user_metadata?.phone || '';
 }
 
@@ -544,12 +546,15 @@ function paintWho() {
     box.innerHTML = `<p>Booking as <b>${esc(nameOf(user) || user.email)}</b></p><button class="link" id="cswitch" type="button">Not you?</button>`;
     $('cguest').hidden = true;
     prefill();
+    /* Logged in: no details form, unless their account is missing a name. */
+    $('guestFields').hidden = !!($('fname').value.trim() && $('femail').value.trim());
   } else {
     box.className = 'who';
     box.innerHTML = `<p>Log in to book faster and keep track of your classes.</p>
       <button class="google" id="cgoogle" type="button">${GOOGLE_ICON}Continue with Google</button>
       <div class="row"><button class="ghost" id="clogin" type="button">Log in</button><button class="ghost" id="cnew" type="button">New client</button></div>`;
     $('cguest').hidden = false;
+    $('guestFields').hidden = false;
   }
 }
 document.addEventListener('bloom:checkout', paintWho);
