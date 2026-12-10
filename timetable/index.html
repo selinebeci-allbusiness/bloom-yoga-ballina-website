@@ -96,6 +96,11 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .tabs{display:flex;gap:6px;margin:6px 0 16px}.tabs button{flex:1;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;font:inherit;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:var(--tcInk)}
+.who{background:var(--card);border-radius:4px;padding:14px;margin-bottom:12px}
+.who p{margin:0 0 10px;font-size:15px;color:var(--soft)}
+.who .row{display:flex;gap:8px;margin-top:8px}.who .row .ghost{flex:1}
+.who.in{display:flex;justify-content:space-between;align-items:center;gap:10px}.who.in p{margin:0}
+.guest{font-size:14px;color:var(--muted);margin:4px 0 10px}
 .link{border:0;background:none;color:var(--tc);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
 </style>
 </head>
@@ -123,6 +128,8 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
       <div class="step">1. Choose how to pay</div>
       <div id="opts"></div>
       <div class="step">2. Your details</div>
+      <div class="who" id="cwho"></div>
+      <p class="guest" id="cguest">Or book as a guest:</p>
       <label class="field"><span>Full name</span><input id="fname" autocomplete="name" required></label>
       <label class="field"><span>Email</span><input id="femail" type="email" autocomplete="email" required></label>
       <label class="field"><span>Mobile</span><input id="fphone" type="tel" autocomplete="tel"></label>
@@ -225,6 +232,13 @@ async function load() {
   selectedDay = first && ymd(new Date(first.starts_at)) > today ? ymd(new Date(first.starts_at)) : today;
   weekStart = mondayOf(selectedDay);
   render();
+  /* Coming back from Google sign-in started in the Book Now window: reopen that class. */
+  const resume = sessionStorage.getItem('bloomResume');
+  if (resume) {
+    sessionStorage.removeItem('bloomResume');
+    const s = sessions.find(x => String(x.id) === resume);
+    if (s) { selectedDay = ymd(new Date(s.starts_at)); weekStart = mondayOf(selectedDay); render(); openCheckout(resume); }
+  }
 }
 
 const matches = s => filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class');
@@ -279,6 +293,7 @@ function optionsFor(s) {
 
 function openCheckout(id) {
   current = sessions.find(s => String(s.id) === id); if (!current) return;
+  $('sheet').dataset.id = id;
   const st = new Date(current.starts_at);
   $('ctitle').textContent = current.title || current.class_styles.name;
   $('csum').textContent = fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}) + ', ' + timeOf(st) + ' to ' + timeOf(new Date(current.ends_at)) + ' · ' + LOCATION;
@@ -290,6 +305,7 @@ function openCheckout(id) {
     </label>`).join('');
   $('fmsg').style.display = 'none'; $('ferr').textContent = ''; $('fpay').disabled = false;
   total(); $('sheet').classList.add('open'); $('close').focus(); post(700);
+  document.dispatchEvent(new Event('bloom:checkout'));
 }
 
 function total() {
@@ -317,7 +333,7 @@ document.addEventListener('click', e => {
   else if (t.id === 'close') closeSheet();
 });
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('authSheet').classList.contains('open')) closeSheet(); });
 $('opts').addEventListener('change', total);
 $('form').addEventListener('submit', e => {
   e.preventDefault();
@@ -389,19 +405,40 @@ function prefill() {
   if (!$('fphone').value) $('fphone').value = user.user_metadata?.phone || '';
 }
 
-sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintBar(); });
+const GOOGLE_ICON = $('agoogle').querySelector('svg').outerHTML;
+/* Sign-in choices inside the Book Now window. */
+function paintWho() {
+  const box = $('cwho'); if (!box) return;
+  if (user) {
+    box.className = 'who in';
+    box.innerHTML = `<p>Booking as <b>${esc(nameOf(user) || user.email)}</b></p><button class="link" id="cswitch" type="button">Not you?</button>`;
+    $('cguest').hidden = true;
+    prefill();
+  } else {
+    box.className = 'who';
+    box.innerHTML = `<p>Log in to book faster and keep track of your classes.</p>
+      <button class="google" id="cgoogle" type="button">${GOOGLE_ICON}Continue with Google</button>
+      <div class="row"><button class="ghost" id="clogin" type="button">Log in</button><button class="ghost" id="cnew" type="button">New client</button></div>`;
+    $('cguest').hidden = false;
+  }
+}
+document.addEventListener('bloom:checkout', paintWho);
+sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; paintBar(); paintWho(); });
 /* The website menu's "Member Login" links to #login: open the login panel straight away. */
 sb.auth.getSession().then(({data}) => { if (location.hash === '#login' && !data.session) openAuth(); });
 
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.id === 'loginBtn') openAuth();
+  if (t.id === 'loginBtn' || t.id === 'clogin') openAuth();
+  else if (t.id === 'cnew') { openAuth(); setMode('up'); $('aname').focus(); }
+  else if (t.id === 'cswitch') { await sb.auth.signOut(); ['fname','femail','fphone'].forEach(i => $(i).value = ''); }
   else if (t.id === 'logoutBtn') await sb.auth.signOut();
   else if (t.id === 'aclose') closeAuth();
   else if (t.id === 'tabIn') setMode('in');
   else if (t.id === 'tabUp') setMode('up');
   else if (t.dataset.id) setTimeout(prefill, 0);
-  else if (t.id === 'agoogle') {
+  else if (t.id === 'agoogle' || t.id === 'cgoogle') {
+    if ($('sheet').classList.contains('open') && $('sheet').dataset.id) sessionStorage.setItem('bloomResume', $('sheet').dataset.id);
     /* Google won't open inside an iframe, so when embedded on the website go full-page for the sign-in. */
     const framed = window.top !== window;
     const { data, error } = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: here(), skipBrowserRedirect: framed}});
