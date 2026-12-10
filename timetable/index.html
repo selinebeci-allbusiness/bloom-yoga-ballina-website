@@ -804,7 +804,7 @@ async function loadStatus() {
     window.bloomBooked = (bk.data || []).map(b => b.session_id);
     const [m, p] = await Promise.all([
       sb.from('memberships').select('status,products(name,kind)').eq('status', 'active'),
-      sb.from('student_passes').select('credits_total,credits_used,starts_at,expires_at,status,products(name,kind,slug)').eq('status', 'active')
+      sb.from('student_passes').select('credits_total,credits_used,starts_at,expires_at,status,products(name,kind,slug,applies_to)').eq('status', 'active')
     ]);
     const now = new Date().toISOString();
     const passes = (p.data || []).filter(x => x.products?.kind === 'class_pass' && x.credits_total != null && (!x.expires_at || x.expires_at > now))
@@ -812,7 +812,8 @@ async function loadStatus() {
     const unlimited = (m.data || []).some(x => x.products?.kind === 'membership');
     /* What can pay for a regular class: Unlimited, a holiday pass, or a pass with classes left. */
     const day = d => new Date(d).toLocaleDateString('en-AU', {day: 'numeric', month: 'long', timeZone: 'Australia/Sydney'});
-    const usable = (p.data || []).filter(x => (['drop_in', 'class_pass'].includes(x.products?.kind) || x.products?.slug === '3-for-45') && (!x.expires_at || x.expires_at > now));
+    /* Private Yoga sessions are booked with Selin directly, so they never pay for a class here. */
+    const usable = (p.data || []).filter(x => (x.products?.applies_to || ['class']).includes('class') && (['drop_in', 'class_pass'].includes(x.products?.kind) || x.products?.slug === '3-for-45') && (!x.expires_at || x.expires_at > now));
     const timed = usable.find(x => x.credits_total == null);
     const counted = usable.filter(x => x.credits_total != null && x.credits_used < x.credits_total);
     const classPkg = unlimited ? {name: 'Unlimited membership', detail: 'Included in your membership.'}
