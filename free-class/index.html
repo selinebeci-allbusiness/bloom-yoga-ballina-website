@@ -29,7 +29,6 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 <style>.btn-dark{background:#504D42;color:#FAFBF9;border-color:#504D42}.btn-dark:hover{background:#33312A;border-color:#33312A;color:#FAFBF9}</style>
 <style>.pv-opt{flex:1 1 220px;display:flex;flex-direction:column;gap:6px;background:#F4EDE2;padding:24px;border-radius:2px;color:#504D42}.pv-opt .btn{margin-top:auto;align-self:flex-start}</style>
 <style>.pv-photo{display:none}@media (min-width:900px){.pv-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:2px;margin-top:40px}}</style>
-<style>.acuity-frame{display:block;width:100%;height:900px;border:0;background:#F4EDE2;border-radius:2px}@media (max-width:640px){.acuity-frame{height:1150px}}</style>
 <style>.pv-card{display:flex;flex-direction:column;gap:8px;height:100%;box-sizing:border-box;background:#F4EDE2;border-radius:0;padding:28px 24px;color:#504D42}</style>
 <style>.ws-card{display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;background:#F4EDE2;border:1.5px solid #F4EDE2;border-radius:2px;padding:28px 24px;color:#504D42;text-decoration:none;transition:border-color .15s ease,transform .15s ease}.ws-card:hover{border-color:#A94F2C;color:#504D42}.ws-card:focus-visible{outline:2px solid #504D42;outline-offset:2px}.ws-cta{margin-top:10px;font-size:16px;font-weight:500;color:#A94F2C;text-decoration:underline;text-underline-offset:4px}@media (prefers-reduced-motion: no-preference){.ws-card:hover{transform:translateY(-2px)}}</style>
 <style id="bloom-patterns">
@@ -97,13 +96,17 @@ body{overflow-x:clip}
             <li>Confirm your booking. There's nothing to pay, and we'll see you on the mat.</li>
           </ol>
         </div>
-        <a class="btn btn-primary" href="#book" style="margin-top:24px">Book My Free Class</a>
+        <a class="btn btn-primary" href="/timetable/" style="margin-top:24px">Book My Free Class</a>
         <p style="margin:16px 0 0;font-size:16px">Boutique classes of 6 · 2/11 Westland Place, West Ballina</p>
         <img class="pv-photo" src="/images/class-seated-twist.webp" alt="Selin leading a small class in a seated twist, students of different ages on their mats with cork blocks in a bright studio" style="aspect-ratio:4/5;object-position:50% 50%">
       </div>
       <div id="book" style="flex:1 1 420px;min-width:0;scroll-margin-top:16px">
-        <iframe class="acuity-frame" src="https://momence.com/u/riverside-yoga-ballina-QDDCZ1" title="Book a class at Bloom Yoga Ballina"></iframe>
-        <p style="margin:8px 0 0;font-size:14px;line-height:1.5">Booking form not loading? <a href="https://momence.com/u/riverside-yoga-ballina-QDDCZ1" target="_blank" rel="noopener" style="color:#33312A;text-underline-offset:3px">Open it in a new tab</a>.</p>
+        <div style="background:#F4EDE2;border-radius:2px;padding:40px 32px;display:flex;flex-direction:column;gap:16px">
+          <h2 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2;color:#A94F2C">Pick your class</h2>
+          <p style="margin:0;font-size:16px;line-height:1.6">Our timetable shows every class and how many spots are left. Sign in with Google or your email, or book as a guest, and choose <strong>First Class Free</strong> when you book.</p>
+          <a class="btn btn-primary" href="/timetable/" style="align-self:flex-start">Book My Free Class</a>
+          <p style="margin:0;font-size:15px;line-height:1.5">Already booked? See or cancel your classes in <a href="/account/" style="color:#33312A;text-underline-offset:3px">My Account</a>.</p>
+        </div>
       </div>
       </div>
     </div>
@@ -118,7 +121,7 @@ body{overflow-x:clip}
           <li class="pv-card" style="border-top:6px solid #A94F2C">
             <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:40px;line-height:1;color:#A94F2C">1</p>
             <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:26px;line-height:1.2;color:#33312A">Choose your class</h3>
-            <p style="margin:0;font-size:16px;line-height:1.6">Pick any class on the timetable using the booking form on this page. Your first class pass is free, so there is nothing to pay.</p>
+            <p style="margin:0;font-size:16px;line-height:1.6">Pick any class on our <a href="/timetable/" style="color:#33312A;text-underline-offset:3px">timetable</a>. Your first class is free, so there is nothing to pay.</p>
           </li>
           <li class="pv-card" style="border-top:6px solid #A2AEA0">
             <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:40px;line-height:1;color:#A94F2C">2</p>

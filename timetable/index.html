@@ -266,6 +266,9 @@ async function load() {
   }
   /* Open on today; before the studio opens, jump to the first day with classes. */
   selectedDay = first && ymd(new Date(first.starts_at)) > today ? ymd(new Date(first.starts_at)) : today;
+  /* Links from the website can open a given day, e.g. a workshop card: /timetable/?date=2027-02-07 */
+  const askedDay = new URLSearchParams(location.search).get('date');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(askedDay || '') && askedDay >= today) selectedDay = askedDay;
   weekStart = mondayOf(selectedDay);
   render();
   /* Coming back from Google sign-in started in the Book Now window: reopen that class. */
