@@ -39,6 +39,7 @@ details.sec>summary .count{margin-left:auto;margin-right:10px;color:var(--soft);
 .cancel{background:none;border:1.5px solid var(--line);color:var(--soft);border-radius:4px;font:inherit;font-size:13px;padding:0 10px;min-height:30px;cursor:pointer}
 .cancel:hover{border-color:var(--tc);color:var(--tc)}.cancel.yes{background:var(--tc);border-color:var(--tc);color:#fff}
 .cnote{font-size:14px;color:var(--soft);margin:0;text-align:right}
+.details{display:block}.details dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:8px 14px}.details dt{color:var(--soft);font-size:15px}.details dd{margin:0;font-weight:600;word-break:break-word}
 .tag{font-size:13px;background:var(--eucSoft);border-radius:999px;padding:2px 10px;white-space:nowrap}
 details.card{display:block;padding:0}
 details.card summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:14px;align-items:center;padding:16px 18px}
@@ -71,7 +72,7 @@ const time = iso => when(iso, {hour: 'numeric', minute: '2-digit'}).replace(' ',
 const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
 const card = (title, sub, tag) => `<div class="card"><div><b>${esc(title)}</b><span>${esc(sub)}</span></div>${tag ? `<span class="tag">${esc(tag)}</span>` : ''}</div>`;
 /* Every section starts closed; the client opens it with the arrow. */
-const section = (title, items, empty) => `<details class="sec"><summary><h2>${title}</h2><span class="count">${items.length || ''}</span></summary>` + (items.length ? items.join('') : `<div class="empty">${empty}</div>`) + '</details>';
+const section = (title, items, empty, noCount) => `<details class="sec"><summary><h2>${title}</h2><span class="count">${noCount ? '' : items.length || ''}</span></summary>` + (items.length ? items.join('') : `<div class="empty">${empty}</div>`) + '</details>';
 
 $('logout').onclick = async () => { await sb.auth.signOut(); location.href = '/timetable/'; };
 
@@ -83,7 +84,7 @@ async function load() {
     return;
   }
   $('logout').hidden = false;
-  const { data: student } = await sb.from('students').select('id,first_name,last_name,email').eq('user_id', session.user.id).maybeSingle();
+  const { data: student } = await sb.from('students').select('id,first_name,last_name,email,phone').eq('user_id', session.user.id).maybeSingle();
   if (!student) {
     $('lead').textContent = 'Signed in as ' + session.user.email + '.';
     $('out').innerHTML = '<div class="empty">Your account is nearly ready. If you created it with an email and password, tap the link in the email we sent you, then come back here.</div>';
@@ -178,6 +179,12 @@ async function load() {
   const pastPkgsHtml = sortHtml(pastPkgs);
 
   $('out').innerHTML =
+    /* The client's own details, closed like the other sections. */
+    section('Your details', [`<div class="card details"><dl>
+      <dt>Full name</dt><dd>${esc([student.first_name, student.last_name].filter(Boolean).join(' ') || '–')}</dd>
+      <dt>Email</dt><dd>${esc(student.email || session.user.email || '–')}</dd>
+      <dt>Phone</dt><dd>${esc(student.phone || 'Not added yet')}</dd>
+    </dl></div>`], '', true) +
     section('Upcoming classes', upcoming, 'No classes booked yet. <a href="/timetable/">Book a class</a>.') +
     section('Memberships', memberships, 'No membership yet.') +
     section('Active packages', active, 'No active packages.') +
