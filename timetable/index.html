@@ -197,6 +197,8 @@ const SB_URL = 'https://iypzxiwqxqbgjtlvvjbx.supabase.co';
 const SB_KEY = 'sb_publishable_pGkYCEEpCay3d1BRUnAqAQ_aAf-G5es';
 const TZ = 'Australia/Sydney';
 const LOCATION = '2/11 Westland Place, West Ballina';
+/* Booking confirmations end with the address on its own lines. */
+const ADDRESS_HTML = '<br><br><b>Address</b><br>2/11 Westland Place, West Ballina';
 const SHORT_LOCATION = '2/11 Westland Place';
 const TEACHER = 'Selin Ebeci';
 /* Selin's portrait (from the Bloom website), inlined so it shows wherever the timetable is embedded. */
@@ -449,7 +451,7 @@ async function quickBook(mine) {
     await window.bloomBookWithMine(s.id);
     spots[s.id] = Math.max((spots[s.id] ?? s.capacity) - 1, 0);
     booked.add(String(s.id)); render();
-    $('paydone').innerHTML = `<b>You're booked!</b><br>See you at ${esc(s.title || s.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. We used your ${esc(mine.name)}.`;
+    $('paydone').innerHTML = `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}. We used your ${esc(mine.name)}.` + ADDRESS_HTML;
   } catch (err) {
     if (current !== s) return;
     /* The pass doesn't cover this one (e.g. expired by then): fall back to the normal choices. */
@@ -617,10 +619,10 @@ async function confirmPayment(id) {
   window.bloomRefreshStatus?.();
   if (res.status === 'booked') {
     if (c) { booked.add(String(c.id)); spots[c.id] = Math.max((spots[c.id] ?? 6) - 1, 0); render(); }
-    return `<b>Payment received, you're booked!</b><br>See you at ${esc(c?.name || 'class')} on ${esc(when)}, ${esc(LOCATION)}. ` +
+    return `<b>Payment received, you're booked!</b><br>We look forward to seeing you on the mat on ${esc(when)}. ` +
       (res.kind === 'class_pass' || res.kind === 'intro_offer' ? 'The rest of your ' + esc(res.product) + ' is saved to your account for your next classes. ' : '') +
       (res.kind === 'membership' ? 'Your Unlimited membership is active: log in and pick "Use my Unlimited membership" to book more classes. ' : '') +
-      'A receipt is on its way to your email.';
+      'A receipt is on its way to your email.' + ADDRESS_HTML;
   }
   if (res.status === 'not_booked') {
     return res.refunded
@@ -649,7 +651,7 @@ async function bookWithMine() {
     booked.add(String(current.id));
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
-    $('fmsg').innerHTML = `<b>You're booked!</b><br>See you at ${esc(current.title || current.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}.`;
+    $('fmsg').innerHTML = `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}.` + ADDRESS_HTML;
     render();
   } catch (err) {
     $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this class.', NO_PACKAGE: 'Your package does not cover this class. Please choose another option.',
@@ -677,7 +679,7 @@ async function bookWithPass() {
     booked.add(String(current.id));
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
-    $('fmsg').innerHTML = `<b>You're booked!</b><br>See you at ${esc(current.title)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. We used 2 classes from your pass.`;
+    $('fmsg').innerHTML = `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}. We used 2 classes from your pass.` + ADDRESS_HTML;
     render();
   } catch (err) {
     $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this workshop.', NO_PASS_CREDITS: 'Your pass does not have 2 classes left. Please choose Pay separately.', CLASS_FULL: 'Sorry, this workshop has just filled up.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
@@ -703,7 +705,7 @@ async function bookFree(name, email, phone) {
     booked.add(String(current.id));
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
-    $('fmsg').innerHTML = `<b>You're booked!</b><br>${body.rescheduled ? 'We cancelled your earlier free class. ' : ''}See you at ${esc(current.title || current.class_styles.name)} on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}, ${esc(LOCATION)}. Allow about 5 minutes to park and walk.`;
+    $('fmsg').innerHTML = `<b>You're booked!</b><br>${body.rescheduled ? 'We cancelled your earlier free class. ' : ''}We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}.` + ADDRESS_HTML;
     render();
   } catch (err) {
     $('fpay').disabled = false; total();

@@ -497,9 +497,9 @@ function done(res, note) {
   const weekly = res.kind === 'private_plan';
   const when = res.class?.starts_at ? fmtT(res.class.starts_at, {weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit'}) : '';
   $('hpDone').innerHTML = res.status === 'booked'
-    ? `<b>You're booked!</b><br>Your private session with Selin is on ${esc(when)} at 2/11 Westland Place, West Ballina. ` + esc(note) +
+    ? `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(when)}. ` + esc(note) +
       (weekly ? 'Your weekly plan has started: you are billed weekly and can cancel anytime. Book each week\'s session here with "Use my weekly plan". ' : '') +
-      'You can see it in <a href="/account/">My Account</a>.'
+      'You can see it in <a href="/account/">My Account</a>.<br><br><b>Address</b><br>2/11 Westland Place, West Ballina'
     : ['not_booked', 'paid'].includes(res.status)
     ? '<b>Payment received.</b><br>That time was taken while you paid, so your session is saved for you: open this window again and choose another time with "Use my ' + (weekly ? 'weekly plan' : 'paid private session') + '".'
     : '<b>Payment received.</b><br>We are still setting things up. If you do not get a receipt soon, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
