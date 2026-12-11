@@ -52,6 +52,9 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 .hp-err{color:#A94F2C;font-size:14px;min-height:20px;margin-top:6px}
 .hp-link{background:none;border:0;color:#A94F2C;font:inherit;font-size:15px;cursor:pointer;padding:0;margin-bottom:12px;text-decoration:underline;text-underline-offset:3px}
 .hp-google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#FAFBF9;color:#33312A;border:1px solid #E7C6BD;border-radius:4px;min-height:48px;font:inherit;font-weight:500;cursor:pointer}
+.hp-lopt{border:1px solid #E7C6BD;border-radius:6px;padding:14px 16px}
+.hp-lopt-h{margin:0 0 10px;font-weight:600;font-size:15px;color:#33312A}
+.hp-or.big{font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:12px 0}
 .hp-or{display:flex;align-items:center;gap:10px;color:#504D42;font-size:14px;margin:16px 0}.hp-or::before,.hp-or::after{content:"";flex:1;border-top:1px solid #E7C6BD}
 .hp-who{background:#FAFBF9;border-radius:4px;padding:14px 16px;margin-bottom:8px}
 .hp-small{font-size:14px;color:#504D42;margin:4px 0 12px}
@@ -200,14 +203,18 @@ body{overflow-x:clip}
       <div class="hp-step">2. Your account</div>
       <div class="hp-who" id="hpWho" hidden></div>
       <div id="hpNew">
-        <button class="hp-google" id="hpGoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span id="hpGoogleLabel">Create account with Google</span></button>
-        <div class="hp-or" id="hpOr">or with your email</div>
+        <div class="hp-lopt"><p class="hp-lopt-h" id="hpOpt1">Option 1: Log in with Google</p>
+          <button class="hp-google" id="hpGoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span id="hpGoogleLabel">Create account with Google</span></button>
+        </div>
+        <div class="hp-or big" id="hpOr">or</div>
+        <div class="hp-lopt"><p class="hp-lopt-h" id="hpOpt2">Option 2: Log in with your email</p>
         <label class="hp-field hp-up">Full name<input id="hpName" autocomplete="name"></label>
         <label class="hp-field">Email<input id="hpEmail" type="email" autocomplete="email"></label>
         <label class="hp-field hp-up">Mobile<input id="hpPhone" type="tel" autocomplete="tel"></label>
         <label class="hp-field"><span id="hpPassLabel">Password</span><input id="hpPassword" type="password" autocomplete="new-password" minlength="8"></label>
         <label class="hp-field hp-up">Confirm password<input id="hpPassword2" type="password" autocomplete="new-password" minlength="8"></label>
-        <p class="hp-small" id="hpSwitchWrap"><span id="hpSwitchText">Already have an account?</span> <button class="hp-link" id="hpSwitch" type="button" style="margin:0">Log in</button></p>
+        </div>
+        <p class="hp-small" id="hpSwitchWrap" style="margin-top:12px"><span id="hpSwitchText">Already have an account?</span> <button class="hp-link" id="hpSwitch" type="button" style="margin:0">Log in</button></p>
       </div>
       <div class="hp-err" id="hpErr"></div>
       <button class="btn btn-primary hp-pay" id="hpPay" type="submit">Continue to payment</button>
@@ -264,7 +271,8 @@ function setMode(m) {
   mode = m;
   document.querySelectorAll('#hpNew .hp-up').forEach(el => el.hidden = m !== 'up');
   $('hpGoogleLabel').textContent = m === 'up' ? 'Create account with Google' : 'Continue with Google';
-  $('hpOr').textContent = m === 'up' ? 'or create one with your email' : 'or log in with your email';
+  $('hpOpt1').textContent = m === 'up' ? 'Option 1: Create account with Google' : 'Option 1: Log in with Google';
+  $('hpOpt2').textContent = m === 'up' ? 'Option 2: Create account with your email' : 'Option 2: Log in with your email';
   $('hpPassLabel').textContent = m === 'up' ? 'Password' : 'Your password';
   $('hpPassword').autocomplete = m === 'up' ? 'new-password' : 'current-password';
   $('hpSwitchText').textContent = m === 'up' ? 'Already have an account?' : 'New to Bloom?';

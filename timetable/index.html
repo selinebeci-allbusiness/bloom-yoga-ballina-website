@@ -102,6 +102,10 @@ html.free-only #payStep,html.free-only #opts{display:none}
 .home{margin-right:auto;color:var(--tc);text-decoration:none;font-weight:500}
 .ghost{background:none;color:var(--tc);border:1.5px solid var(--tc);border-radius:4px;padding:0 16px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;min-height:40px}
 .google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px;min-height:48px;font:inherit;font-weight:500;cursor:pointer}
+.lopt{border:1px solid var(--line);border-radius:6px;padding:14px}
+.lopt-h{margin:0 0 10px;font-weight:600;font-size:15px;color:var(--ink)}
+.or.big{font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:12px 0}
+.who.out{background:none;padding:0;margin-bottom:0}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:16px 0}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .tabs{display:flex;gap:6px;margin:6px 0 16px}.tabs button{flex:1;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:4px;font:inherit;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:var(--tcInk)}
@@ -159,7 +163,8 @@ html.free-only #payStep,html.free-only #opts{display:none}
       <div class="step" id="detailsStep">2. Your details</div>
       <div class="who" id="cwho"></div>
       <p class="guest" id="cguest" hidden></p>
-      <div id="cacct" hidden>
+      <div id="cacct" class="lopt" hidden>
+        <p class="lopt-h" id="cOpt2">Option 2: Log in with your email</p>
         <label class="field cup"><span>Full name</span><input id="cName" autocomplete="name"></label>
         <label class="field"><span>Email</span><input id="cEmail" type="email" autocomplete="email"></label>
         <label class="field cup"><span>Mobile</span><input id="cPhone" type="tel" autocomplete="tel"></label>
@@ -735,10 +740,13 @@ load().then(afterPayment);
     <button class="x" id="aclose" type="button" aria-label="Close">&times;</button>
     <h2 id="atitle">Welcome to Bloom</h2>
     <p class="sum">Log in to book faster and see your classes.</p>
-    <button class="google" id="agoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span id="agoogleLabel">Continue with Google</span></button>
-    <div class="or">or use your email</div>
     <div class="tabs"><button type="button" id="tabIn" aria-pressed="true">Log in</button><button type="button" id="tabUp" aria-pressed="false">Create account</button></div>
-    <form id="aform" novalidate>
+    <div class="lopt"><p class="lopt-h" id="aOpt1">Option 1: Log in with Google</p>
+      <button class="google" id="agoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span id="agoogleLabel">Continue with Google</span></button>
+    </div>
+    <div class="or big">or</div>
+    <form id="aform" class="lopt" novalidate>
+      <p class="lopt-h" id="aOpt2">Option 2: Log in with your email</p>
       <label class="field up" hidden><span>Full name</span><input id="aname" autocomplete="name"></label>
       <label class="field"><span>Email</span><input id="aemail" type="email" autocomplete="email" required></label>
       <label class="field up" hidden><span>Mobile</span><input id="aphone" type="tel" autocomplete="tel"></label>
@@ -770,6 +778,8 @@ function setMode(m) {
   document.querySelectorAll('#aform .up').forEach(el => el.hidden = m !== 'up'); $('aforgot').hidden = m !== 'in';
   $('apassLabel').textContent = m === 'up' ? 'New password' : 'Password';
   $('agoogleLabel').textContent = m === 'up' ? 'Create account with Google' : 'Continue with Google';
+  $('aOpt1').textContent = m === 'up' ? 'Option 1: Create account with Google' : 'Option 1: Log in with Google';
+  $('aOpt2').textContent = m === 'up' ? 'Option 2: Create account with your email' : 'Option 2: Log in with your email';
   $('atitle').textContent = m === 'up' ? 'Create your Bloom account' : 'Welcome back';
   $('apass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
   $('asubmit').textContent = m === 'up' ? 'Create my account' : 'Log in';
@@ -805,10 +815,10 @@ function paintWho() {
     /* Logged in: no details form, unless their account is missing a name. */
     $('guestFields').hidden = !!($('fname').value.trim() && $('femail').value.trim());
   } else {
-    box.className = 'who';
-    box.innerHTML = `<p id="cHead">Log in to book and keep track of your classes.</p>
-      <button class="google" id="cgoogle" type="button">${GOOGLE_ICON}<span id="cGoogleLabel">Continue with Google</span></button>
-      <p class="guest" style="text-align:center;margin:12px 0 0" id="cOr">or log in with your email</p>`;
+    box.className = 'who out';
+    box.innerHTML = `<div class="lopt"><p class="lopt-h" id="cOpt1">Option 1: Log in with Google</p>
+      <button class="google" id="cgoogle" type="button">${GOOGLE_ICON}<span id="cGoogleLabel">Continue with Google</span></button></div>
+      <div class="or big">or</div>`;
     $('cguest').hidden = true; $('cacct').hidden = false; $('guestFields').hidden = true;
     setCMode(cmode);
   }
@@ -824,9 +834,9 @@ function setCMode(m) {
   $('cPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
   $('cSwitchText').textContent = m === 'up' ? 'Already have an account?' : 'New to Bloom?';
   $('cSwitch').textContent = m === 'up' ? 'Log in' : 'Create an account';
-  if ($('cHead')) $('cHead').textContent = m === 'up' ? 'Create your Bloom account to book.' : 'Log in to book and keep track of your classes.';
+  if ($('cOpt1')) $('cOpt1').textContent = m === 'up' ? 'Option 1: Create account with Google' : 'Option 1: Log in with Google';
+  $('cOpt2').textContent = m === 'up' ? 'Option 2: Create account with your email' : 'Option 2: Log in with your email';
   if ($('cGoogleLabel')) $('cGoogleLabel').textContent = m === 'up' ? 'Create account with Google' : 'Continue with Google';
-  if ($('cOr')) $('cOr').textContent = m === 'up' ? 'or create one with your email' : 'or log in with your email';
 }
 $('cSwitch').addEventListener('click', () => { setCMode(cmode === 'up' ? 'in' : 'up'); $('ferr').textContent = ''; });
 /* Not logged in yet: log in or create the account first, then carry on with the booking. */
