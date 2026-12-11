@@ -27,6 +27,12 @@ h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;color:var(--tc
 h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 6px}
 .lead{margin:0 0 26px;color:var(--soft)}
 h2{font-size:24px;margin:30px 0 10px}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);margin:22px 0 10px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary h2{margin:0 0 8px}
+details.sec>summary::after{content:"\25BE";color:var(--tc);font-size:20px;transition:transform .2s}
+details.sec[open]>summary::after{transform:rotate(180deg)}
+details.sec>summary .count{margin-left:auto;margin-right:10px;color:var(--soft);font-size:14px}
 .card{background:var(--card);border-radius:4px;padding:16px 18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:14px;align-items:center}
 .card b{display:block;font-weight:600}.card span{color:var(--soft);font-size:15px}
 .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -64,7 +70,8 @@ const day = iso => when(iso, {weekday: 'long', day: 'numeric', month: 'long', ye
 const time = iso => when(iso, {hour: 'numeric', minute: '2-digit'}).replace(' ', '').toLowerCase();
 const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
 const card = (title, sub, tag) => `<div class="card"><div><b>${esc(title)}</b><span>${esc(sub)}</span></div>${tag ? `<span class="tag">${esc(tag)}</span>` : ''}</div>`;
-const section = (title, items, empty) => `<h2>${title}</h2>` + (items.length ? items.join('') : `<div class="empty">${empty}</div>`);
+/* Every section starts closed; the client opens it with the arrow. */
+const section = (title, items, empty) => `<details class="sec"><summary><h2>${title}</h2><span class="count">${items.length || ''}</span></summary>` + (items.length ? items.join('') : `<div class="empty">${empty}</div>`) + '</details>';
 
 $('logout').onclick = async () => { await sb.auth.signOut(); location.href = '/timetable/'; };
 
@@ -193,7 +200,9 @@ $('out').addEventListener('click', async e => {
       side.innerHTML = `<p class="cnote">${error.message === 'LATE_CANCEL_CONFIRM' ? 'This class is now less than 12 hours away, so it can no longer be cancelled here. Please contact us.' : 'Sorry, the class could not be cancelled. Please try again.'}</p>`;
       return;
     }
-    load();
+    const open = [...document.querySelectorAll('details.sec[open] h2')].map(h => h.textContent);
+    await load();
+    document.querySelectorAll('details.sec').forEach(d => { if (open.includes(d.querySelector('h2').textContent)) d.open = true; });
   }
 });
 load().catch(() => { $('lead').textContent = 'Sorry, your account could not be loaded. Please try again soon.'; });
