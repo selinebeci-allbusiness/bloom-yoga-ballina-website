@@ -469,7 +469,13 @@ function paintOpts() {
       <div class="amt">${p.own ? 'Included' : p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
     </label>`).join(''));
   $('wsinfo').hidden = current.kind !== 'workshop';
-  $('wsinfo').innerHTML = `<b>How workshop pricing works</b> Unlimited members and class pass holders pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can also use 2 classes from it instead. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
+  /* Logged in: say which price applies to them, and why. */
+  const wst = window.bloomStatus, full = money(current.price_cents || 4000), mem = money(current.member_price_cents || 2500);
+  const why = !wst ? '' : wst.unlimited ? `<b>Your price: ${mem}.</b> You have an active Unlimited membership, so you pay the member price. `
+    : wst.passLeft >= 2 ? `<b>Your price: ${mem}, or 2 classes from your ${esc(wst.passName || 'class pass')}.</b> You have an active class pass with ${wst.passLeft} classes left, so you can use 2 of them or pay the member price. `
+    : wst.passHolder ? `<b>Your price: ${mem}.</b> You have an active class pass, so you pay the member price. `
+    : `<b>Your price: ${full}.</b> You don't have an active Unlimited membership or class pass right now, so the full price applies. Unlimited members and class pass holders (5 Class Pass or a Holiday Pass) pay ${mem}. `;
+  $('wsinfo').innerHTML = why + `<b>How workshop pricing works</b> Unlimited members and class pass holders pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can also use 2 classes from it instead. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
     (window.bloomStatus ? '' : ' <b style="display:inline">Log in below to see your price.</b>');
   total();
 }
