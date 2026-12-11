@@ -217,11 +217,7 @@ const STYLES = {
 const SERIES = [[1,'17:30',60,'vinyasa'],[2,'07:00',60,'vinyasa'],[2,'12:30',45,'chair-yoga'],[3,'07:00',45,'pilates'],
   [3,'17:30',60,'vinyasa'],[4,'07:00',45,'qigong'],[4,'12:30',45,'vinyasa'],[6,'07:00',75,'vinyasa'],[6,'08:30',60,'vinyasa'],
   [0,'07:00',75,'vinyasa'],[0,'08:30',60,'vinyasa'],[0,'16:00',60,'yin']];
-const FALLBACK_PRODUCTS = [
-  {slug:'first-class-free',name:'First Class Free',description:'Your first class at Bloom is on us.',kind:'intro_offer',price_cents:0,credits:1,one_per_student:true,applies_to:['class']},
-  {slug:'drop-in',name:'Drop In',description:'One class.',kind:'drop_in',price_cents:2500,credits:1,applies_to:['class']},
-  {slug:'5-class-pass',name:'5 Class Pass',description:'$19 a class.',kind:'class_pass',price_cents:9500,credits:5,applies_to:['class']},
-  {slug:'unlimited',name:'Unlimited',description:'Best value. Billed weekly.',kind:'membership',price_cents:3400,billing_interval:'week',applies_to:['class']}];
+/* Packages and subscriptions come only from the database (bookable_products), the single source of truth. */
 
 const $ = id => document.getElementById(id);
 const HOLIDAY = new URLSearchParams(location.search).get('pass') === 'holiday' || sessionStorage.getItem('bloomHoliday') === '1';
@@ -238,7 +234,7 @@ const ymd = d => fmt(d, {year:'numeric', month:'2-digit', day:'2-digit'}).split(
 const clock = d => fmt(d, {hour:'numeric', minute:'2-digit', hour12:true}).replace(':00', '').replace(/\s*(am|pm)/i, (_, m) => ' ' + m.toUpperCase());
 const timeOf = d => fmt(d, {hour:'numeric', minute:'2-digit'}).replace(' ', '').toLowerCase();
 
-let sessions = [], products = FALLBACK_PRODUCTS, spots = {}, live = false;
+let sessions = [], products = [], spots = {}, live = false;
 /* Classes the logged-in student has booked (filled by the login script). */
 const booked = new Set();
 let weekStart, filter = 'all', selectedDay = null, current = null;
@@ -279,12 +275,12 @@ async function load() {
   try {
     const [s, p, sp] = await Promise.all([
       sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&kind=in.(class,workshop)&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
-      sb('/rest/v1/products?select=slug,name,description,kind,price_cents,credits,billing_interval,one_per_student,applies_to&is_active=eq.true&is_public=eq.true&order=sort_order'),
+      sb('/rest/v1/rpc/bookable_products', {method: 'POST', body: '{}'}),
       sb('/rest/v1/rpc/class_spots', {method: 'POST', body: JSON.stringify({p_from: from, p_to: to})})
     ]);
     /* Today plus the next 6 days (Ballina days). */
     const lastDay = ymd(new Date(Date.now() + 6 * 864e5));
-    sessions = s.filter(x => ymd(new Date(x.starts_at)) <= lastDay); products = p.length ? p : FALLBACK_PRODUCTS; live = true;
+    sessions = s.filter(x => ymd(new Date(x.starts_at)) <= lastDay); products = p; window.allProducts = p; live = true;
     sp.forEach(r => spots[r.session_id] = r.spots_left);
   } catch (e) {
     sessions = fallbackSessions().filter(x => x.ends_at > from && x.starts_at <= to);
@@ -404,6 +400,8 @@ function optionsFor(s) {
          {...pay, name: 'Pay separately', description: pay.description}]
       : [pay];
   }
+  /* Logged in: the database leaves out one-per-student offers (First Class Free, 3 for $45) the student has already had. */
+  const products = window.bloomProducts || window.allProducts || [];
   if (FREE_ONLY) { const f = products.find(p => p.slug === 'first-class-free'); if (f) return [f]; }
   const mine = pkgFor(s);
   const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
@@ -414,7 +412,7 @@ function optionsFor(s) {
 function paintOpts() {
   paintPassNote();
   const opts = optionsFor(current);
-  $('opts').innerHTML = opts.map((p, i) => `<label class="opt">
+  $('opts').innerHTML = !opts.length ? '<p class="opt-empty">Packages could not be loaded. Please refresh the page, or call us to book.</p>' : opts.map((p, i) => `<label class="opt">
       <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
       <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
       <div class="amt">${p.own ? 'Included' : p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
@@ -880,8 +878,10 @@ $('form').addEventListener('submit', async e => {
 
 /* What the logged-in student has, for workshop pricing. */
 async function loadStatus() {
-  window.bloomStatus = null; window.bloomBooked = [];
+  window.bloomStatus = null; window.bloomBooked = []; window.bloomProducts = null;
   if (user) {
+    const bp = await sb.rpc('bookable_products');
+    if (!bp.error) window.bloomProducts = bp.data;
     const bk = await sb.from('class_bookings').select('session_id').in('status', ['booked', 'attended']);
     window.bloomBooked = (bk.data || []).map(b => b.session_id);
     const [m, p] = await Promise.all([
