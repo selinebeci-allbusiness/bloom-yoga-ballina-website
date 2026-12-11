@@ -712,7 +712,7 @@ async function bookFree(name, email, phone) {
     if (err.message === 'FREE_CLASS_BOOKED') {
       /* Their free class is still to come: offer to move it here. */
       rescheduleOk = true;
-      $('ferr').innerHTML = `<b>You already have a free class booked:</b> ${esc(err.details || 'an upcoming class')}. You can reschedule it instead. Would you like to cancel that booking and book this class instead?`;
+      $('ferr').innerHTML = `<b>You already have a free class booked:</b> ${esc(err.details || 'an upcoming class')}. Would you like to cancel that booking and book this class instead?`;
       $('fpay').textContent = 'Yes, cancel it and book this class';
       return;
     }
