@@ -303,6 +303,27 @@ async function load() {
   if (/^\d{4}-\d{2}-\d{2}$/.test(askedDay || '') && askedDay >= today && askedDay <= key(addDays(weekStart, 6))) selectedDay = askedDay;
   if (selectedDay > key(addDays(weekStart, 6))) selectedDay = today;
   render();
+  /* Links from the Workshops page open that workshop's booking straight away, even months ahead:
+     /timetable/?workshop=2027-02-07. Not logged in: the member login opens first (log in or create an account),
+     so the right price shows: member price with Unlimited or an active class pass, otherwise the full price. */
+  const askedWs = new URLSearchParams(location.search).get('workshop');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(askedWs || '') && live) {
+    let w = sessions.find(x => x.kind === 'workshop' && ymd(new Date(x.starts_at)) === askedWs);
+    if (!w) {
+      const a = new Date(askedWs + 'T00:00:00Z'), f2 = new Date(a - 864e5).toISOString(), t2 = new Date(+a + 2 * 864e5).toISOString();
+      try {
+        const [ws, wsp] = await Promise.all([
+          sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&kind=eq.workshop&starts_at=gte.' + encodeURIComponent(f2) + '&starts_at=lt.' + encodeURIComponent(t2) + '&order=starts_at'),
+          sb('/rest/v1/rpc/class_spots', {method: 'POST', body: JSON.stringify({p_from: f2, p_to: t2})})]);
+        w = ws.find(x => ymd(new Date(x.starts_at)) === askedWs);
+        if (w) { sessions.push(w); wsp.forEach(r => spots[r.session_id] = r.spots_left); }
+      } catch (e) {}
+    }
+    if (w) {
+      openCheckout(String(w.id));
+      if (!(await window.bloomAccessToken?.())) window.bloomOpenAuth?.();
+    }
+  }
   /* Coming back from Google sign-in started in the Book Now window: reopen that class. */
   const resume = sessionStorage.getItem('bloomResume');
   if (resume) {
@@ -312,7 +333,8 @@ async function load() {
   }
 }
 
-const matches = s => (!FREE_ONLY || s.kind === 'class') && (filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class'));
+/* The Free Class page shows classes and workshops; workshops are never free (explained when booking). */
+const matches = s => (filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class'));
 
 function render() {
   const days = [...Array(7)].map((_, i) => addDays(weekStart, i));
@@ -423,9 +445,10 @@ function paintOpts() {
   paintPassNote();
   const opts = optionsFor(current);
   /* Free Class page, First Class Free used up: switch to the normal package choice with a short note. */
-  const usedFree = FREE_ONLY && opts.length && !opts.some(p => p.slug === 'first-class-free');
-  document.documentElement.classList.toggle('free-only', FREE_ONLY && !usedFree);
-  $('payStep').textContent = FREE_ONLY && !usedFree ? '1. Your class: First Class Free' : '1. Choose how to pay';
+  const isWs = current.kind === 'workshop';
+  const usedFree = FREE_ONLY && !isWs && opts.length && !opts.some(p => p.slug === 'first-class-free');
+  document.documentElement.classList.toggle('free-only', FREE_ONLY && !usedFree && !isWs);
+  $('payStep').textContent = FREE_ONLY && !usedFree && !isWs ? '1. Your class: First Class Free' : '1. Choose how to pay';
   $('rest').hidden = !opts.length; $('local').hidden = !opts.length ? true : $('local').hidden;
   /* A short summary of their free-class bookings: which class, and whether they attended. */
   const freeLine = x => { const c = x.class_sessions, now = new Date().toISOString();
@@ -433,7 +456,8 @@ function paintOpts() {
       : c.starts_at > now ? 'booked, coming up' : x.status === 'booked' && c.ends_at > now ? 'booked, today' : 'did not attend';
     return `<li>${esc(c.title || c.class_styles?.name || 'Class')}, ${esc(fmt(new Date(c.starts_at), {weekday: 'short', day: 'numeric', month: 'short'}))}, ${esc(timeOf(new Date(c.starts_at)))}: <b style="display:inline">${st}</b></li>`; };
   const hist = window.bloomFreeHistory || [];
-  $('opts').innerHTML = (usedFree ? '<div class="opt-note">You have used all your First Class Free bookings' + (hist.length ? ':<ul>' + hist.map(freeLine).join('') + '</ul>' : '. ') +
+  const wsFreeNote = FREE_ONLY && isWs ? '<div class="opt-note">This is a workshop, so it is not offered as a First Class Free. Workshops are 2 hours, with a maximum of 6 people, and the full price is ' + money(current.price_cents || 4000) + '. To use your First Class Free, please choose a regular class.</div>' : '';
+  $('opts').innerHTML = wsFreeNote + (usedFree ? '<div class="opt-note">You have used all your First Class Free bookings' + (hist.length ? ':<ul>' + hist.map(freeLine).join('') + '</ul>' : '. ') +
       'Choose a class package below to book this class.</div>' : '') +
     (!opts.length ? '<p class="opt-empty">Packages could not be loaded. Please refresh the page, or call us to book.</p>' : opts.map((p, i) => `<label class="opt">
       <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
@@ -812,6 +836,7 @@ function setMode(m) {
   $('aerr').textContent = ''; $('amsg').style.display = 'none';
 }
 const openAuth = () => { setMode('in'); $('authSheet').classList.add('open'); $('aemail').focus(); };
+window.bloomOpenAuth = openAuth;
 const closeAuth = () => $('authSheet').classList.remove('open');
 const say = t => { $('amsg').textContent = t; $('amsg').style.display = 'block'; };
 const nameOf = u => u?.user_metadata?.full_name || u?.user_metadata?.name || '';
