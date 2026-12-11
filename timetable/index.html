@@ -404,7 +404,8 @@ function optionsFor(s) {
   }
   /* Logged in: the database leaves out one-per-student offers (First Class Free, 3 for $45) the student has already had. */
   const products = window.bloomProducts || window.allProducts || [];
-  if (FREE_ONLY) { const f = products.find(p => p.slug === 'first-class-free'); if (f) return [f]; }
+  /* Free Class page: only ever offer First Class Free. If the database no longer offers it to this student, offer nothing (never a paid package). */
+  if (FREE_ONLY) { const f = products.find(p => p.slug === 'first-class-free'); return f ? [f] : []; }
   const mine = pkgFor(s);
   const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
   /* Holiday passes are for visitors: only offered when they arrive from the Holiday Pass page (?pass=holiday). */
@@ -414,7 +415,10 @@ function optionsFor(s) {
 function paintOpts() {
   paintPassNote();
   const opts = optionsFor(current);
-  $('opts').innerHTML = !opts.length ? '<p class="opt-empty">Packages could not be loaded. Please refresh the page, or call us to book.</p>' : opts.map((p, i) => `<label class="opt">
+  const noFree = FREE_ONLY && !opts.length && (window.allProducts || []).length;
+  $('rest').hidden = !opts.length; $('local').hidden = !opts.length ? true : $('local').hidden;
+  $('opts').innerHTML = noFree ? '<p class="opt-empty">You have already used your First Class Free. <a href="/timetable/" target="_top">See all classes and packages</a> to book this one.</p>'
+    : !opts.length ? '<p class="opt-empty">Packages could not be loaded. Please refresh the page, or call us to book.</p>' : opts.map((p, i) => `<label class="opt">
       <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
       <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
       <div class="amt">${p.own ? 'Included' : p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
