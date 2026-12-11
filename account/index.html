@@ -114,14 +114,18 @@ async function load() {
   /* Which package each past class was used towards, with the date that package was bought. */
   const PS = Object.fromEntries((passes.data || []).map(x => [x.id, x]));
   const MS = Object.fromEntries((mem.data || []).map(m => [m.id, m]));
+  /* Short dates for the past-class line, e.g. "Fri 11 Dec" (year only when it isn't this year). */
+  const short = d => { const x = new Date(d), y = x.getFullYear() !== new Date().getFullYear();
+    return x.toLocaleDateString('en-AU', {weekday: 'short', day: 'numeric', month: 'short', ...(y ? {year: 'numeric'} : {}), timeZone: 'Australia/Sydney'}).replace(',', ''); };
+  const shortDay = d => short(d).replace(/^\w+ /, '');
   const usedFor = b => {
     const x = b.student_pass_id && PS[b.student_pass_id], m = b.membership_id && MS[b.membership_id];
-    if (x) return (P[x.product_id] || {}).name + ', bought ' + day(x.created_at || x.starts_at);
-    if (m) return (P[m.product_id] || {}).name + ', started ' + day(m.started_at);
+    if (x) return (P[x.product_id] || {}).name + ' (bought ' + shortDay(x.created_at || x.starts_at) + ')';
+    if (m) return (P[m.product_id] || {}).name + ' (since ' + shortDay(m.started_at) + ')';
     return {payment: 'Paid on the day', free: 'Free', comp: 'Complimentary'}[b.paid_with] || '';
   };
   const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked', 'no_show'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
-    .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at) + (usedFor(b) ? ' · Used towards: ' + usedFor(b) : ''), label(b, s)));
+    .map(({b, s}) => card(name(s), short(s.starts_at) + ', ' + time(s.starts_at) + (usedFor(b) ? ' · ' + usedFor(b) : ''), label(b, s)));
 
   /* Packages, each with the classes booked on it (tap to open). A package is active while it can still be used;
      once all its classes are booked or it has expired, it moves to Past packages (upcoming classes still show as Booked). */
