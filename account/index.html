@@ -81,7 +81,7 @@ async function load() {
   $('lead').textContent = 'Hi ' + (student.first_name || '') + '. Here are your packages and classes.';
   const [mem, passes, bookings] = await Promise.all([
     sb.from('memberships').select('id,product_id,status,started_at,current_period_end,paused_until').order('started_at', {ascending: false}),
-    sb.from('student_passes').select('id,product_id,credits_total,credits_used,starts_at,expires_at,status').order('starts_at', {ascending: false}),
+    sb.from('student_passes').select('id,product_id,credits_total,credits_used,starts_at,expires_at,status,created_at').order('starts_at', {ascending: false}),
     sb.from('class_bookings').select('id,session_id,status,paid_with,student_pass_id,membership_id,checked_in_at').neq('status', 'canceled')
   ]);
   const ids = [...new Set([...(mem.data || []), ...(passes.data || [])].map(x => x.product_id))];
@@ -111,8 +111,17 @@ async function load() {
   const name = s => s.title || s.class_styles?.name || 'Class';
   const upcoming = rows.filter(r => r.s.starts_at >= now && r.b.status === 'booked').sort((a, b) => a.s.starts_at.localeCompare(b.s.starts_at))
     .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at) + ' to ' + time(s.ends_at), label(b, s)));
+  /* Which package each past class was used towards, with the date that package was bought. */
+  const PS = Object.fromEntries((passes.data || []).map(x => [x.id, x]));
+  const MS = Object.fromEntries((mem.data || []).map(m => [m.id, m]));
+  const usedFor = b => {
+    const x = b.student_pass_id && PS[b.student_pass_id], m = b.membership_id && MS[b.membership_id];
+    if (x) return (P[x.product_id] || {}).name + ', bought ' + day(x.created_at || x.starts_at);
+    if (m) return (P[m.product_id] || {}).name + ', started ' + day(m.started_at);
+    return {payment: 'Paid on the day', free: 'Free', comp: 'Complimentary'}[b.paid_with] || '';
+  };
   const past = rows.filter(r => r.s.starts_at < now && ['attended', 'booked', 'no_show'].includes(r.b.status)).sort((a, b) => b.s.starts_at.localeCompare(a.s.starts_at))
-    .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at), label(b, s)));
+    .map(({b, s}) => card(name(s), day(s.starts_at) + ', ' + time(s.starts_at) + (usedFor(b) ? ' · Used towards: ' + usedFor(b) : ''), label(b, s)));
 
   /* Packages, each with the classes booked on it (tap to open). A package is active while it can still be used;
      once all its classes are booked or it has expired, it moves to Past packages (upcoming classes still show as Booked). */
