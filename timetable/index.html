@@ -231,6 +231,12 @@ const SERIES = [[1,'17:30',60,'vinyasa'],[2,'07:00',60,'vinyasa'],[2,'12:30',45,
 const $ = id => document.getElementById(id);
 /* Holiday passes only show on the way in from the Holiday Pass page (?pass=holiday), never via Member Login
    or the normal timetable, and the choice isn't remembered between visits. */
+/* Arriving from an email with a package chosen: say so at the top. */
+addEventListener('DOMContentLoaded', () => {
+  const p = new URLSearchParams(location.search).get('package'), n = document.getElementById('paynote');
+  const names = {'drop-in': 'a Drop In', '5-class-pass': 'a 5 Class Pass', 'unlimited': 'Unlimited'};
+  if (n && names[p] && !new URLSearchParams(location.search).get('paid')) { n.hidden = false; n.textContent = 'Pick a class below and tap Book now. ' + names[p][0].toUpperCase() + names[p].slice(1) + ' is already selected for you.'; }
+});
 window.bloomHoliday = new URLSearchParams(location.search).get('pass') === 'holiday' && location.hash !== '#login';
 try { sessionStorage.removeItem('bloomHoliday'); } catch (e) {}
 /* The Free Class page shows the timetable with First Class Free only: Book Now goes straight to the location question and details. */
@@ -483,6 +489,10 @@ function paintOpts() {
     : `<b>Your price: ${full}.</b> You don't have an active Unlimited membership or class pass right now, so the full price applies. Unlimited members and class pass holders (5 Class Pass or a Holiday Pass) pay ${mem}. `;
   $('wsinfo').innerHTML = why + `<b>How workshop pricing works</b> Unlimited members and class pass holders pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can also use 2 classes from it instead. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
     (window.bloomStatus ? '' : ' <b style="display:inline">Log in below to see your price.</b>');
+  /* Links from emails can pick the package: /timetable/?package=5-class-pass */
+  const wantPkg = new URLSearchParams(location.search).get('package');
+  const pick = wantPkg && current.kind === 'class' && [...$('opts').querySelectorAll('input[name="opt"]')].find(r => r.value === wantPkg);
+  if (pick) pick.checked = true;
   total();
 }
 /* After a booking or cancellation, check again which back-to-back Vinyasa classes are open. */
