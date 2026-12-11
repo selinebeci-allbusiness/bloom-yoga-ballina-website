@@ -396,7 +396,7 @@ function card(s) {
     <img class="avatar" src="${esc(s.teacher_photo || TEACHER_PHOTO)}" alt="${esc(s.teacher_name || TEACHER)}" width="60" height="60">
     <div class="lines">
       <h3>${esc(name)}</h3>
-      <p>${clock(st)} · ${mins} min${left > 0 && left <= 2 && st > Date.now() ? ` · <b class="few">${left === 1 ? 'Only 1 spot left' : 'Only 2 spots left'}</b>` : ''}</p>
+      <p>${clock(st)} · ${mins} min${st > Date.now() && left <= 2 ? ` · <b class="few">${left === 0 ? 'Fully booked' : left === 1 ? 'Only 1 spot left' : 'Only 2 spots left'}</b>` : ''}</p>
       <p>${esc(s.teacher_name || TEACHER)} · ${esc(SHORT_LOCATION)}</p>
     </div>
     <div class="side">
