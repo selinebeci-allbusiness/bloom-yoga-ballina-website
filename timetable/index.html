@@ -229,8 +229,10 @@ const SERIES = [[1,'17:30',60,'vinyasa'],[2,'07:00',60,'vinyasa'],[2,'12:30',45,
 /* Packages and subscriptions come only from the database (bookable_products), the single source of truth. */
 
 const $ = id => document.getElementById(id);
-const HOLIDAY = new URLSearchParams(location.search).get('pass') === 'holiday' || sessionStorage.getItem('bloomHoliday') === '1';
-if (HOLIDAY) sessionStorage.setItem('bloomHoliday', '1');
+/* Holiday passes only show on the way in from the Holiday Pass page (?pass=holiday), never via Member Login
+   or the normal timetable, and the choice isn't remembered between visits. */
+const HOLIDAY = new URLSearchParams(location.search).get('pass') === 'holiday' && location.hash !== '#login';
+try { sessionStorage.removeItem('bloomHoliday'); } catch (e) {}
 /* The Free Class page shows the timetable with First Class Free only: Book Now goes straight to the location question and details. */
 const FREE_ONLY = new URLSearchParams(location.search).get('offer') === 'free';
 if (FREE_ONLY) document.documentElement.classList.add('free-only');
