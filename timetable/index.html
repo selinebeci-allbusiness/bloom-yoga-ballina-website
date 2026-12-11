@@ -231,7 +231,7 @@ const SERIES = [[1,'17:30',60,'vinyasa'],[2,'07:00',60,'vinyasa'],[2,'12:30',45,
 const $ = id => document.getElementById(id);
 /* Holiday passes only show on the way in from the Holiday Pass page (?pass=holiday), never via Member Login
    or the normal timetable, and the choice isn't remembered between visits. */
-const HOLIDAY = new URLSearchParams(location.search).get('pass') === 'holiday' && location.hash !== '#login';
+window.bloomHoliday = new URLSearchParams(location.search).get('pass') === 'holiday' && location.hash !== '#login';
 try { sessionStorage.removeItem('bloomHoliday'); } catch (e) {}
 /* The Free Class page shows the timetable with First Class Free only: Book Now goes straight to the location question and details. */
 const FREE_ONLY = new URLSearchParams(location.search).get('offer') === 'free';
@@ -448,7 +448,7 @@ function optionsFor(s) {
   const mine = pkgFor(s);
   const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
   /* Holiday passes are for visitors: only offered when they arrive from the Holiday Pass page (?pass=holiday). */
-  return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class') && ((HOLIDAY && !FREE_ONLY) || !/^holiday-/.test(p.slug))));
+  return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class') && ((window.bloomHoliday && !FREE_ONLY) || !/^holiday-/.test(p.slug))));
 }
 
 function paintOpts() {
@@ -1035,6 +1035,8 @@ sb.auth.getSession().then(({data}) => { if (location.hash === '#login' && !data.
 
 document.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
+  /* Member login from the top bar: a member, not a holiday visitor, so stop offering holiday passes. */
+  if (t.id === 'loginBtn') { window.bloomHoliday = false; if (/[?&]pass=holiday/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); }
   if (t.id === 'loginBtn' || t.id === 'clogin') openAuth();
   else if (t.id === 'cnew') { openAuth(); setMode('up'); $('aname').focus(); }
   else if (t.id === 'cswitch') { await sb.auth.signOut(); ['fname','femail','fphone'].forEach(i => $(i).value = ''); }
