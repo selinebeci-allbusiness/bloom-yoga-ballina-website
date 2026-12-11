@@ -368,11 +368,11 @@ async function paid(id, note = '') {
     await new Promise(ok => setTimeout(ok, 2000));
   }
   $('hpDone').innerHTML = res.status === 'paid'
-    ? `<b>Thank you, your ${esc(res.product || 'pass')} is ready.</b> ` +
+    ? `<b>Thank you, your ${esc(res.product || 'pass')} is ready.</b><br>` +
       (res.expires_at ? `Come to as many classes as you like from ${esc(dayText(res.starts_at || new Date()))} to ${esc(dayText(new Date(new Date(res.expires_at) - 1)))}. ` : '') +
       esc(note) + 'Book your classes on the timetable and your pass is used when you book. A receipt is on its way to your email.' +
       '<a class="btn btn-primary" href="/timetable/?pass=holiday" style="margin-top:16px;width:100%;box-sizing:border-box">Book your classes</a>'
-    : '<b>Payment received.</b> We are still setting up your pass. If it does not show on the timetable soon, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
+    : '<b>Payment received.</b><br>We are still setting up your pass. If it does not show on the timetable soon, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
 }
 
 setMode('in');
