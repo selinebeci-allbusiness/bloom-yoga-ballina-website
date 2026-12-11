@@ -683,7 +683,7 @@ async function confirmPayment(id) {
     if (c) { booked.add(String(c.id)); spots[c.id] = Math.max((spots[c.id] ?? 6) - 1, 0); render(); }
     toParent({bloomBooked: true});
     return `<b>Payment received, you're booked!</b><br>We look forward to seeing you on the mat on ${esc(when)}. ` +
-      (POPUP ? 'Taking you to your account in a moment… ' : '') +
+      (POPUP ? 'Taking you to the timetable in a moment… ' : '') +
       (res.kind === 'class_pass' || res.kind === 'intro_offer' ? 'The rest of your ' + esc(res.product) + ' is saved to your account for your next classes. ' : '') +
       (res.kind === 'membership' ? 'Your Unlimited membership is active: log in and pick "Use my Unlimited membership" to book more classes. ' : '') +
       'A receipt is on its way to your email.' + ADDRESS_HTML;
@@ -743,7 +743,7 @@ async function bookWithPass() {
     booked.add(String(current.id));
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
-    $('fmsg').innerHTML = `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}. We used 2 classes from your pass.` + (POPUP ? ' Taking you to your account in a moment…' : '') + ADDRESS_HTML;
+    $('fmsg').innerHTML = `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}. We used 2 classes from your pass.` + (POPUP ? ' Taking you to the timetable in a moment…' : '') + ADDRESS_HTML;
     render(); toParent({bloomBooked: true});
   } catch (err) {
     $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this workshop.', NO_PASS_CREDITS: 'Your pass does not have 2 classes left. Please choose Pay separately.', CLASS_FULL: 'Sorry, this workshop has just filled up.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';

@@ -182,7 +182,7 @@ body{overflow-x:clip}
 
 <script>
 /* Book a workshop right here: the booking window pops up over this page (log in or create an account, then pay or use a pass).
-   Once booked, go to My Account. Without JavaScript the link still opens the booking on the timetable. */
+   Once booked, go to the timetable. Without JavaScript the link still opens the booking on the timetable. */
 (function () {
   let frame = null;
   const close = () => { if (frame) { frame.remove(); frame = null; document.documentElement.style.overflow = ''; } };
@@ -202,7 +202,7 @@ body{overflow-x:clip}
   addEventListener('message', e => {
     if (e.origin !== location.origin || !frame) return;
     if (e.data && e.data.bloomClose) close();
-    if (e.data && e.data.bloomBooked) setTimeout(() => { location.href = '/account/'; }, 4000);
+    if (e.data && e.data.bloomBooked) setTimeout(() => { location.href = '/timetable/'; }, 4000);
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
