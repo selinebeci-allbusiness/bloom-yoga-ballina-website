@@ -71,6 +71,10 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 @media(min-width:640px){.sheet{align-items:center}.panel{border-radius:8px}}
 /* Embedded on a website page (the iframe grows to fit): open sheets at the top, full height. */
 html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{max-height:none;border-radius:8px}html.framed .topbar{display:none}
+/* Popup over the Workshops page: only the booking window shows, over the page behind it. */
+html.popup,html.popup body{background:transparent}html.popup main.wrap{display:none}
+html.popup .sheet{align-items:flex-end;padding-top:0;background:rgba(80,77,66,.45)}html.popup .panel{max-height:92vh;overflow:auto}
+@media(min-width:640px){html.popup .sheet{align-items:center}}
 /* Free Class page (?offer=free): First Class Free only, so the package list is hidden. */
 html.free-only #opts{display:none}
 .opt-note{background:var(--blush);border-radius:4px;padding:10px 12px;margin:0 0 10px;font-size:15px}
@@ -534,7 +538,11 @@ function localCheck() {
   post();
 }
 
-const closeSheet = () => { closePay(); $('sheet').classList.remove('open'); post(); };
+/* ?popup=1 inside an iframe: the Workshops page shows just the booking window and closes it itself. */
+const POPUP = window.top !== window && new URLSearchParams(location.search).get('popup') === '1';
+if (POPUP) document.documentElement.classList.add('popup');
+const toParent = m => { if (POPUP) try { parent.postMessage(m, location.origin); } catch (e) {} };
+const closeSheet = () => { closePay(); $('sheet').classList.remove('open'); post(); toParent({bloomClose: true}); };
 
 /* Tell a parent page (iframe embed) how tall we are. */
 function post(min) {
@@ -667,7 +675,9 @@ async function confirmPayment(id) {
   window.bloomRefreshStatus?.();
   if (res.status === 'booked') {
     if (c) { booked.add(String(c.id)); spots[c.id] = Math.max((spots[c.id] ?? 6) - 1, 0); render(); }
+    toParent({bloomBooked: true});
     return `<b>Payment received, you're booked!</b><br>We look forward to seeing you on the mat on ${esc(when)}. ` +
+      (POPUP ? 'Taking you to your account in a moment… ' : '') +
       (res.kind === 'class_pass' || res.kind === 'intro_offer' ? 'The rest of your ' + esc(res.product) + ' is saved to your account for your next classes. ' : '') +
       (res.kind === 'membership' ? 'Your Unlimited membership is active: log in and pick "Use my Unlimited membership" to book more classes. ' : '') +
       'A receipt is on its way to your email.' + ADDRESS_HTML;
@@ -727,8 +737,8 @@ async function bookWithPass() {
     booked.add(String(current.id));
     $('fpay').textContent = 'Booked';
     $('fmsg').style.display = 'block';
-    $('fmsg').innerHTML = `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}. We used 2 classes from your pass.` + ADDRESS_HTML;
-    render();
+    $('fmsg').innerHTML = `<b>You're booked!</b><br>We look forward to seeing you on the mat on ${esc(fmt(st, {weekday: 'long', day: 'numeric', month: 'long'}))} at ${esc(timeOf(st))}. We used 2 classes from your pass.` + (POPUP ? ' Taking you to your account in a moment…' : '') + ADDRESS_HTML;
+    render(); toParent({bloomBooked: true});
   } catch (err) {
     $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this workshop.', NO_PASS_CREDITS: 'Your pass does not have 2 classes left. Please choose Pay separately.', CLASS_FULL: 'Sorry, this workshop has just filled up.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
     $('fpay').disabled = false; total();

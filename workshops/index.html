@@ -179,5 +179,33 @@ body{overflow-x:clip}
   </footer>
 
 </div>
+
+<script>
+/* Book a workshop right here: the booking window pops up over this page (log in or create an account, then pay or use a pass).
+   Once booked, go to My Account. Without JavaScript the link still opens the booking on the timetable. */
+(function () {
+  let frame = null;
+  const close = () => { if (frame) { frame.remove(); frame = null; document.documentElement.style.overflow = ''; } };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="/timetable/?workshop="]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); close();
+    frame = document.createElement('iframe');
+    frame.src = a.getAttribute('href') + '&popup=1';
+    frame.title = 'Book this workshop';
+    frame.setAttribute('allow', 'payment');
+    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:transparent';
+    frame.setAttribute('allowtransparency', 'true');
+    document.body.appendChild(frame);
+    document.documentElement.style.overflow = 'hidden';
+  });
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !frame) return;
+    if (e.data && e.data.bloomClose) close();
+    if (e.data && e.data.bloomBooked) setTimeout(() => { location.href = '/account/'; }, 4000);
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>
 </body>
 </html>
