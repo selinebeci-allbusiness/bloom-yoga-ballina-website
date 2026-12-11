@@ -985,7 +985,8 @@ async function loadStatus() {
     /* Private Yoga sessions are booked with Selin directly, so they never pay for a class here. */
     const usable = (p.data || []).filter(x => (x.products?.applies_to || ['class']).includes('class') && (['drop_in', 'class_pass'].includes(x.products?.kind) || x.products?.slug === '3-for-45') && (!x.expires_at || x.expires_at > now));
     const timed = usable.find(x => x.credits_total == null);
-    const counted = usable.filter(x => x.credits_total != null && x.credits_used < x.credits_total);
+    /* A Drop In is used before other passes (same order as the database). */
+    const counted = usable.filter(x => x.credits_total != null && x.credits_used < x.credits_total).sort((a, b) => (b.products?.kind === 'drop_in') - (a.products?.kind === 'drop_in'));
     const classPkg = unlimited ? {name: 'Unlimited membership', detail: 'Included in your membership.'}
       : timed ? {name: timed.products.name, detail: 'Unlimited classes until ' + day(timed.expires_at) + '.'}
       : counted[0] ? {name: counted[0].products.name, detail: 'You have ' + (counted[0].credits_total - counted[0].credits_used) + ' left.'} : null;
@@ -998,7 +999,7 @@ async function loadStatus() {
       if (unlimited) return classPkg;
       const ts = usable.filter(x => x.credits_total == null && covers(x, at));
       if (ts[0]) return {name: ts[0].products.name, detail: 'Unlimited classes until ' + day(new Date(new Date(ts[0].expires_at) - 1)) + '.'};
-      const c = usable.filter(x => x.credits_total != null && covers(x, at));
+      const c = usable.filter(x => x.credits_total != null && covers(x, at)).sort((a, b) => (b.products?.kind === 'drop_in') - (a.products?.kind === 'drop_in'));
       return c[0] ? {name: c[0].products.name, detail: 'You have ' + (c[0].credits_total - c[0].credits_used) + ' left.'} : null;
     };
     /* Holiday passes still to come or running, for the note when one doesn't cover the chosen day. */
