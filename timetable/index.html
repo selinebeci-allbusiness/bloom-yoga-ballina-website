@@ -72,7 +72,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 /* Embedded on a website page (the iframe grows to fit): open sheets at the top, full height. */
 html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{max-height:none;border-radius:8px}html.framed .topbar{display:none}
 /* Free Class page (?offer=free): First Class Free only, so the package list is hidden. */
-html.free-only #payStep,html.free-only #opts{display:none}
+html.free-only #opts{display:none}
 .panel h2{font-size:26px;margin:0 0 4px;color:var(--tc)}
 .x{float:right;width:44px;height:44px;border:0;background:var(--card);border-radius:50%;font-size:20px;color:var(--ink);cursor:pointer}
 .sum{color:var(--soft);margin:0 0 18px;font-size:15px}
@@ -118,6 +118,7 @@ html.free-only #payStep,html.free-only #opts{display:none}
 [hidden]{display:none!important}
 .local{background:var(--card);border-radius:4px;padding:14px;margin:4px 0 8px}
 .local b{display:block;font-weight:600;margin-bottom:6px}
+.local .step{margin:0 0 8px}
 .local label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;font-size:15px}
 .local input{width:20px;height:20px;accent-color:var(--tc);margin:2px 0 0;flex:none}
 .away{background:var(--blush);border-radius:4px;padding:12px 14px;margin-top:10px;font-size:15px}
@@ -154,7 +155,7 @@ html.free-only #payStep,html.free-only #opts{display:none}
       <div id="opts"></div>
       <p class="wsinfo" id="wsinfo" hidden></p>
       <div class="local" id="local" hidden>
-        <b>Where are you based?</b>
+        <div class="step" id="whereStep">2. Where are you based?</div>
         <label><input type="radio" name="where" value="local"> I live local to Ballina or within the surrounding area.</label>
         <label><input type="radio" name="where" value="visiting"> I am visiting on holiday.</label>
         <div class="away" id="away" hidden><span id="awayAll">The First Class Free package is only for locals. If you are visiting, either go to the <a href="/holiday-pass">Holiday Pass</a> package options in the main menu or choose a <button type="button" id="toDropIn">Drop In</button> on this page.</span><span id="awayFree" hidden>If you are visiting, click this link to our <a href="/holiday-pass">Holiday Pass page</a> for your holiday pass or for a single drop-in.</span></div>
@@ -228,7 +229,7 @@ if (HOLIDAY) sessionStorage.setItem('bloomHoliday', '1');
 /* The Free Class page shows the timetable with First Class Free only: Book Now goes straight to the location question and details. */
 const FREE_ONLY = new URLSearchParams(location.search).get('offer') === 'free';
 if (FREE_ONLY) document.documentElement.classList.add('free-only');
-addEventListener('DOMContentLoaded', () => { if (FREE_ONLY) { $('detailsStep').textContent = 'Your details'; $('awayAll').hidden = true; $('awayFree').hidden = false; } });
+addEventListener('DOMContentLoaded', () => { if (FREE_ONLY) { $('payStep').textContent = '1. Your class: First Class Free'; $('awayAll').hidden = true; $('awayFree').hidden = false; } });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = c => '$' + (c % 100 ? (c/100).toFixed(2) : c/100);
 const fmt = (d, o) => new Intl.DateTimeFormat('en-AU', {timeZone: TZ, ...o}).format(d);
@@ -477,6 +478,8 @@ function localCheck() {
   const free = !!sel && sel.value === 'first-class-free';
   const where = document.querySelector('input[name=where]:checked')?.value;
   $('local').hidden = !free;
+  /* With First Class Free, the location question is step 2 and details become step 3. */
+  $('detailsStep').textContent = (free ? '3' : '2') + '. Your details';
   const away = free && where === 'visiting';
   $('away').hidden = !away;
   /* The local/visiting answer is required before the details and confirm steps unlock. */
