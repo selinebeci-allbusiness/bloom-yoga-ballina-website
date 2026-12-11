@@ -282,7 +282,7 @@ async function load() {
   const from = new Date(Date.now() - 5*60000).toISOString(), to = new Date(Date.now() + 7*864e5).toISOString();
   try {
     const [s, p, sp] = await Promise.all([
-      sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,class_styles(slug,name,description)&status=eq.scheduled&kind=in.(class,workshop)&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
+      sb('/rest/v1/class_sessions?select=id,kind,title,description,starts_at,ends_at,capacity,price_cents,member_price_cents,booking_open,class_styles(slug,name,description)&status=eq.scheduled&kind=in.(class,workshop)&starts_at=gte.' + encodeURIComponent(from) + '&starts_at=lt.' + encodeURIComponent(to) + '&order=starts_at'),
       sb('/rest/v1/rpc/bookable_products', {method: 'POST', body: '{}'}),
       sb('/rest/v1/rpc/class_spots', {method: 'POST', body: JSON.stringify({p_from: from, p_to: to})})
     ]);
@@ -338,7 +338,10 @@ async function load() {
 }
 
 /* The Free Class page shows classes and workshops; workshops are never free (explained when booking). */
-const matches = s => (filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class'));
+/* Back-to-back Vinyasa classes stay off the timetable until the class before is busy enough (the database decides:
+   4 booked, or a full class in its last 12 hours). Anyone already booked into one still sees it. */
+const offered = s => s.booking_open !== false || booked.has(String(s.id));
+const matches = s => offered(s) && (filter === 'all' || (filter === 'workshop' ? s.kind === 'workshop' : s.class_styles.slug === filter && s.kind === 'class'));
 
 function render() {
   const days = [...Array(7)].map((_, i) => addDays(weekStart, i));
@@ -479,6 +482,18 @@ function paintOpts() {
     (window.bloomStatus ? '' : ' <b style="display:inline">Log in below to see your price.</b>');
   total();
 }
+/* After a booking or cancellation, check again which back-to-back Vinyasa classes are open. */
+async function refreshOpen() {
+  const ids = sessions.filter(x => x.kind === 'class').map(x => x.id);
+  if (!live || !ids.length) return;
+  try {
+    const rows = await sb('/rest/v1/class_sessions?select=id,booking_open&id=in.(' + ids.join(',') + ')');
+    const m = Object.fromEntries(rows.map(r => [r.id, r.booking_open]));
+    sessions.forEach(x => { if (x.id in m) x.booking_open = m[x.id]; });
+    render();
+  } catch (e) {}
+}
+document.addEventListener('bloom:status', refreshOpen);
 document.addEventListener('bloom:status', () => { booked.clear(); (window.bloomBooked || []).forEach(id => booked.add(String(id))); if (sessions.length) render(); });
 document.addEventListener('bloom:status', () => { if (current && $('sheet').classList.contains('open')) paintOpts(); });
 
@@ -512,7 +527,7 @@ async function quickBook(mine) {
     if (current !== s) return;
     /* The pass doesn't cover this one (e.g. expired by then): fall back to the normal choices. */
     $('paydone').style.display = 'none'; $('form').hidden = false;
-    $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this class.', CLASS_FULL: 'Sorry, this class has just filled up.'})[err.message]
+    $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this class.', CLASS_FULL: 'Sorry, this class has just filled up.', CLASS_NOT_OPEN: 'Sorry, this class is not open for booking yet.'})[err.message]
       || (err.message === 'NO_PACKAGE' ? 'Your ' + mine.name + ' does not cover this class, so please choose another option.' : 'Something went wrong and you are not booked yet. Please try again.');
   }
   post();
@@ -613,6 +628,7 @@ $('form').addEventListener('submit', e => {
 /* Paid options: Stripe Checkout takes the payment, then sends the student back here (?paid=...) to confirm the booking. */
 const PAY_ERRORS = {
   CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
+  CLASS_NOT_OPEN: 'Sorry, this class is not open for booking yet. Please pick another time.',
   TOO_FAR_AHEAD: 'Bookings open 7 days before the class. Please pick a class in the next week.',
   CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
   ALREADY_BOOKED: 'You are already booked into this class.',
@@ -719,7 +735,7 @@ async function bookWithMine() {
     render();
   } catch (err) {
     $('ferr').textContent = ({ALREADY_BOOKED: 'You are already booked into this class.', NO_PACKAGE: 'Your package does not cover this class. Please choose another option.',
-      CLASS_FULL: 'Sorry, this class has just filled up.', TOO_FAR_AHEAD: 'Bookings open 7 days before the class.', NOT_LOGGED_IN: 'Please log in first.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
+      CLASS_FULL: 'Sorry, this class has just filled up.', CLASS_NOT_OPEN: 'Sorry, this class is not open for booking yet.', TOO_FAR_AHEAD: 'Bookings open 7 days before the class.', NOT_LOGGED_IN: 'Please log in first.'})[err.message] || 'Something went wrong and you are not booked yet. Please try again.';
     $('fpay').disabled = false; total();
   }
 }
@@ -730,6 +746,7 @@ const FREE_ERRORS = {
   FREE_CLASS_NOT_ELIGIBLE: 'The First Class Free is only for people new to Bloom. As you have been with us before, please choose a Drop In or another package to book this class.',
   ALREADY_BOOKED: 'You are already booked into this class.',
   CLASS_FULL: 'Sorry, this class has just filled up. Please pick another time.',
+  CLASS_NOT_OPEN: 'Sorry, this class is not open for booking yet. Please pick another time.',
   TOO_FAR_AHEAD: 'Bookings open 7 days before the class. Please pick a class in the next week.',
   CLASS_UNAVAILABLE: 'Sorry, this class can no longer be booked. Please pick another time.',
   BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.'
