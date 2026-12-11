@@ -74,6 +74,7 @@ html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{ma
 /* Free Class page (?offer=free): First Class Free only, so the package list is hidden. */
 html.free-only #opts{display:none}
 .opt-note{background:var(--blush);border-radius:4px;padding:10px 12px;margin:0 0 10px;font-size:15px}
+.opt-note ul{margin:6px 0 6px 18px;padding:0}.opt-note li{margin:2px 0}
 .panel h2{font-size:26px;margin:0 0 4px;color:var(--tc)}
 .x{float:right;width:44px;height:44px;border:0;background:var(--card);border-radius:50%;font-size:20px;color:var(--ink);cursor:pointer}
 .sum{color:var(--soft);margin:0 0 18px;font-size:15px}
@@ -426,7 +427,14 @@ function paintOpts() {
   document.documentElement.classList.toggle('free-only', FREE_ONLY && !usedFree);
   $('payStep').textContent = FREE_ONLY && !usedFree ? '1. Your class: First Class Free' : '1. Choose how to pay';
   $('rest').hidden = !opts.length; $('local').hidden = !opts.length ? true : $('local').hidden;
-  $('opts').innerHTML = (usedFree ? '<p class="opt-note">You have already used your First Class Free. Choose a class package below to book this class.</p>' : '') +
+  /* A short summary of their free-class bookings: which class, and whether they attended. */
+  const freeLine = x => { const c = x.class_sessions, now = new Date().toISOString();
+    const st = x.status === 'attended' || x.checked_in_at ? 'attended' : x.status === 'late_cancel' ? 'late cancel'
+      : c.starts_at > now ? 'booked, coming up' : x.status === 'booked' && c.ends_at > now ? 'booked, today' : 'did not attend';
+    return `<li>${esc(c.title || c.class_styles?.name || 'Class')}, ${esc(fmt(new Date(c.starts_at), {weekday: 'short', day: 'numeric', month: 'short'}))}, ${esc(timeOf(new Date(c.starts_at)))}: <b style="display:inline">${st}</b></li>`; };
+  const hist = window.bloomFreeHistory || [];
+  $('opts').innerHTML = (usedFree ? '<div class="opt-note">You have used all your First Class Free bookings' + (hist.length ? ':<ul>' + hist.map(freeLine).join('') + '</ul>' : '. ') +
+      'Choose a class package below to book this class.</div>' : '') +
     (!opts.length ? '<p class="opt-empty">Packages could not be loaded. Please refresh the page, or call us to book.</p>' : opts.map((p, i) => `<label class="opt">
       <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
       <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
@@ -893,10 +901,14 @@ $('form').addEventListener('submit', async e => {
 
 /* What the logged-in student has, for workshop pricing. */
 async function loadStatus() {
-  window.bloomStatus = null; window.bloomBooked = []; window.bloomProducts = null;
+  window.bloomStatus = null; window.bloomBooked = []; window.bloomProducts = null; window.bloomFreeHistory = [];
   if (user) {
     const bp = await sb.rpc('bookable_products');
     if (!bp.error) window.bloomProducts = bp.data;
+    /* Their First Class Free bookings, for the note shown once all free-class chances are used. */
+    const fh = await sb.from('class_bookings').select('status,checked_in_at,class_sessions(starts_at,ends_at,title,class_styles(name))')
+      .eq('paid_with', 'intro_offer').neq('status', 'canceled');
+    window.bloomFreeHistory = (fh.data || []).filter(x => x.class_sessions).sort((a, b) => a.class_sessions.starts_at.localeCompare(b.class_sessions.starts_at));
     const bk = await sb.from('class_bookings').select('session_id').in('status', ['booked', 'attended']);
     window.bloomBooked = (bk.data || []).map(b => b.session_id);
     const [m, p] = await Promise.all([
