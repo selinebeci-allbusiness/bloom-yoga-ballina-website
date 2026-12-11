@@ -53,6 +53,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .desc.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .more{border:0;background:none;color:var(--tc);padding:4px 0;font:inherit;font-size:14px;cursor:pointer}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted);margin-top:6px}
+.few{color:var(--tc);font-weight:700}
 .cancel{background:none;border:1.5px solid var(--line);color:var(--soft);border-radius:4px;font:inherit;font-size:13px;padding:0 10px;min-height:30px;cursor:pointer}
 .cancel:hover{border-color:var(--tc);color:var(--tc)}
 .cnote{font-size:13px;color:var(--soft);max-width:220px;margin:0;text-align:right}
@@ -395,7 +396,7 @@ function card(s) {
     <img class="avatar" src="${esc(s.teacher_photo || TEACHER_PHOTO)}" alt="${esc(s.teacher_name || TEACHER)}" width="60" height="60">
     <div class="lines">
       <h3>${esc(name)}</h3>
-      <p>${clock(st)} · ${mins} min</p>
+      <p>${clock(st)} · ${mins} min${left > 0 && left <= 2 && st > Date.now() ? ` · <b class="few">${left === 1 ? 'Only 1 spot left' : 'Only 2 spots left'}</b>` : ''}</p>
       <p>${esc(s.teacher_name || TEACHER)} · ${esc(SHORT_LOCATION)}</p>
     </div>
     <div class="side">
