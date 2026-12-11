@@ -498,7 +498,7 @@ function done(res, note) {
   loadSlots(); loadMine();
 }
 
-setMode('up');
+setMode('in');
 loadSlots();
 user = (await sb.auth.getSession()).data.session?.user || null; paintWho();
 /* Back from Google sign-in: reopen the window with their choice. */

@@ -110,6 +110,7 @@ html.free-only #payStep,html.free-only #opts{display:none}
 .who .row{display:flex;gap:8px;margin-top:8px}.who .row .ghost{flex:1}
 .who.in{display:flex;justify-content:space-between;align-items:center;gap:10px}.who.in p{margin:0}
 .guest{font-size:14px;color:var(--muted);margin:4px 0 10px}
+#cacct [hidden],.field[hidden]{display:none}
 [hidden]{display:none!important}
 .local{background:var(--card);border-radius:4px;padding:14px;margin:4px 0 8px}
 .local b{display:block;font-weight:600;margin-bottom:6px}
@@ -157,8 +158,16 @@ html.free-only #payStep,html.free-only #opts{display:none}
       <div id="rest">
       <div class="step" id="detailsStep">2. Your details</div>
       <div class="who" id="cwho"></div>
-      <p class="guest" id="cguest">Or book as a guest:</p>
-      <div id="guestFields">
+      <p class="guest" id="cguest" hidden></p>
+      <div id="cacct" hidden>
+        <label class="field cup"><span>Full name</span><input id="cName" autocomplete="name"></label>
+        <label class="field"><span>Email</span><input id="cEmail" type="email" autocomplete="email"></label>
+        <label class="field cup"><span>Mobile</span><input id="cPhone" type="tel" autocomplete="tel"></label>
+        <label class="field"><span id="cPassLabel">Password</span><input id="cPass" type="password" autocomplete="current-password" minlength="8"></label>
+        <label class="field cup"><span>Confirm password</span><input id="cPass2" type="password" autocomplete="new-password" minlength="8"></label>
+        <p class="guest" style="margin:0 0 6px"><span id="cSwitchText">New to Bloom?</span> <button class="link" id="cSwitch" type="button" style="padding:0">Create an account</button></p>
+      </div>
+      <div id="guestFields" hidden>
       <label class="field"><span>Full name</span><input id="fname" autocomplete="name" required></label>
       <label class="field"><span>Email</span><input id="femail" type="email" autocomplete="email" required></label>
       <label class="field"><span>Mobile</span><input id="fphone" type="tel" autocomplete="tel"></label>
@@ -791,20 +800,68 @@ function paintWho() {
   if (user) {
     box.className = 'who in';
     box.innerHTML = `<p>Booking as <b>${esc(nameOf(user) || user.email)}</b></p><button class="link" id="cswitch" type="button">Not you?</button>`;
-    $('cguest').hidden = true;
+    $('cguest').hidden = true; $('cacct').hidden = true;
     prefill();
     /* Logged in: no details form, unless their account is missing a name. */
     $('guestFields').hidden = !!($('fname').value.trim() && $('femail').value.trim());
   } else {
     box.className = 'who';
-    box.innerHTML = `<p>Log in to book faster and keep track of your classes.</p>
-      <button class="google" id="cgoogle" type="button">${GOOGLE_ICON}Continue with Google</button>
-      <div class="row"><button class="ghost" id="clogin" type="button">Log in</button><button class="ghost" id="cnew" type="button">New client</button></div>`;
-    $('cguest').hidden = false;
-    $('guestFields').hidden = false;
+    box.innerHTML = `<p id="cHead">Log in to book and keep track of your classes.</p>
+      <button class="google" id="cgoogle" type="button">${GOOGLE_ICON}<span id="cGoogleLabel">Continue with Google</span></button>
+      <p class="guest" style="text-align:center;margin:12px 0 0" id="cOr">or log in with your email</p>`;
+    $('cguest').hidden = true; $('cacct').hidden = false; $('guestFields').hidden = true;
+    setCMode(cmode);
   }
 }
-document.addEventListener('bloom:checkout', paintWho);
+document.addEventListener('bloom:checkout', () => { cmode = 'in'; paintWho(); });
+
+/* Book Now account step: Log in by default, or switch to Create account (Google, or name, email, mobile, password). */
+let cmode = 'in';
+function setCMode(m) {
+  cmode = m;
+  document.querySelectorAll('#cacct .cup').forEach(el => el.hidden = m !== 'up');
+  $('cPassLabel').textContent = m === 'up' ? 'Password' : 'Password';
+  $('cPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('cSwitchText').textContent = m === 'up' ? 'Already have an account?' : 'New to Bloom?';
+  $('cSwitch').textContent = m === 'up' ? 'Log in' : 'Create an account';
+  if ($('cHead')) $('cHead').textContent = m === 'up' ? 'Create your Bloom account to book.' : 'Log in to book and keep track of your classes.';
+  if ($('cGoogleLabel')) $('cGoogleLabel').textContent = m === 'up' ? 'Create account with Google' : 'Continue with Google';
+  if ($('cOr')) $('cOr').textContent = m === 'up' ? 'or create one with your email' : 'or log in with your email';
+}
+$('cSwitch').addEventListener('click', () => { setCMode(cmode === 'up' ? 'in' : 'up'); $('ferr').textContent = ''; });
+/* Not logged in yet: log in or create the account first, then carry on with the booking. */
+$('form').addEventListener('submit', async e => {
+  if (user) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const err = t => { $('ferr').textContent = t; };
+  if ($('rest').inert) return;
+  const freeSel = document.querySelector('input[name=opt]:checked')?.value === 'first-class-free';
+  if (freeSel && !document.querySelector('input[name=where]:checked')) return err('Please tell us whether you are local or visiting.');
+  const email = $('cEmail').value.trim(), pw = $('cPass').value, name = $('cName').value.trim(), phone = $('cPhone').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return err('Please add a valid email.');
+  if (pw.length < 8) return err('Your password needs at least 8 characters.');
+  if (cmode === 'up' && !name) return err('Please add your name.');
+  if (cmode === 'up' && pw !== $('cPass2').value) return err('The two passwords don\'t match.');
+  err(''); const btn = $('fpay'), label = btn.textContent; btn.disabled = true;
+  try {
+    if (cmode === 'up') {
+      btn.textContent = 'Creating your account…';
+      const { data, error } = await sb.auth.signUp({email, password: pw, options: {data: {full_name: name, phone}, emailRedirectTo: here()}});
+      if (error) throw new Error(/already registered/i.test(error.message) ? 'You already have an account with this email. Tap "Log in" below.' : error.message);
+      if (!data.session) throw new Error('We sent you an email: tap the link in it to confirm your account, then come back to book.');
+      user = data.session.user;
+    } else {
+      btn.textContent = 'Logging in…';
+      const { data, error } = await sb.auth.signInWithPassword({email, password: pw});
+      if (error) throw new Error(/invalid login/i.test(error.message) ? 'That email and password don\'t match.' : error.message);
+      user = data.user;
+    }
+    $('fname').value = nameOf(user) || name; $('femail').value = user.email || email;
+    $('fphone').value = user.user_metadata?.phone || phone;
+    paintWho(); btn.disabled = false; btn.textContent = label;
+    $('form').requestSubmit();
+  } catch (ex) { err(ex.message); btn.disabled = false; btn.textContent = label; }
+}, true);
 
 /* What the logged-in student has, for workshop pricing. */
 async function loadStatus() {

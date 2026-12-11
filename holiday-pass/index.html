@@ -367,7 +367,7 @@ async function paid(id, note = '') {
     : '<b>Payment received.</b> We are still setting up your pass. If it does not show on the timetable soon, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
 }
 
-setMode('up');
+setMode('in');
 user = (await sb.auth.getSession()).data.session?.user || null; paintWho();
 /* Back from Google sign-in: reopen the window with their choice. */
 const resume = sessionStorage.getItem('bloomHolidayResume');
