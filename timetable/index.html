@@ -73,6 +73,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 html.framed .sheet{align-items:flex-start;padding-top:12px}html.framed .panel{max-height:none;border-radius:8px}html.framed .topbar{display:none}
 /* Free Class page (?offer=free): First Class Free only, so the package list is hidden. */
 html.free-only #opts{display:none}
+.opt-note{background:var(--blush);border-radius:4px;padding:10px 12px;margin:0 0 10px;font-size:15px}
 .panel h2{font-size:26px;margin:0 0 4px;color:var(--tc)}
 .x{float:right;width:44px;height:44px;border:0;background:var(--card);border-radius:50%;font-size:20px;color:var(--ink);cursor:pointer}
 .sum{color:var(--soft);margin:0 0 18px;font-size:15px}
@@ -404,25 +405,33 @@ function optionsFor(s) {
   }
   /* Logged in: the database leaves out one-per-student offers (First Class Free, 3 for $45) the student has already had. */
   const products = window.bloomProducts || window.allProducts || [];
-  /* Free Class page: only ever offer First Class Free. If the database no longer offers it to this student, offer nothing (never a paid package). */
-  if (FREE_ONLY) { const f = products.find(p => p.slug === 'first-class-free'); return f ? [f] : []; }
+  /* Free Class page: offer First Class Free. Once a logged-in student has used all their free-class chances,
+     the database leaves it out, and they see the regular class packages instead (no holiday passes here). */
+  if (FREE_ONLY) {
+    const f = products.find(p => p.slug === 'first-class-free');
+    if (f) return [f];
+    if (!window.bloomProducts) return [];
+  }
   const mine = pkgFor(s);
   const own = mine ? [{slug: 'my-package', name: 'Use my ' + mine.name, description: mine.detail, price_cents: 0, own: true}] : [];
   /* Holiday passes are for visitors: only offered when they arrive from the Holiday Pass page (?pass=holiday). */
-  return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class') && (HOLIDAY || !/^holiday-/.test(p.slug))));
+  return own.concat(products.filter(p => (p.applies_to || ['class']).includes('class') && ((HOLIDAY && !FREE_ONLY) || !/^holiday-/.test(p.slug))));
 }
 
 function paintOpts() {
   paintPassNote();
   const opts = optionsFor(current);
-  const noFree = FREE_ONLY && !opts.length && (window.allProducts || []).length;
+  /* Free Class page, First Class Free used up: switch to the normal package choice with a short note. */
+  const usedFree = FREE_ONLY && opts.length && !opts.some(p => p.slug === 'first-class-free');
+  document.documentElement.classList.toggle('free-only', FREE_ONLY && !usedFree);
+  $('payStep').textContent = FREE_ONLY && !usedFree ? '1. Your class: First Class Free' : '1. Choose how to pay';
   $('rest').hidden = !opts.length; $('local').hidden = !opts.length ? true : $('local').hidden;
-  $('opts').innerHTML = noFree ? '<p class="opt-empty">You have already used your First Class Free. <a href="/timetable/" target="_top">See all classes and packages</a> to book this one.</p>'
-    : !opts.length ? '<p class="opt-empty">Packages could not be loaded. Please refresh the page, or call us to book.</p>' : opts.map((p, i) => `<label class="opt">
+  $('opts').innerHTML = (usedFree ? '<p class="opt-note">You have already used your First Class Free. Choose a class package below to book this class.</p>' : '') +
+    (!opts.length ? '<p class="opt-empty">Packages could not be loaded. Please refresh the page, or call us to book.</p>' : opts.map((p, i) => `<label class="opt">
       <input type="radio" name="opt" value="${esc(p.slug)}" ${i === 0 ? 'checked' : ''}>
       <div><b>${esc(p.name)}</b><span>${esc(p.description || '')}${p.one_per_student ? ' New students only.' : ''}</span></div>
       <div class="amt">${p.own ? 'Included' : p.pass ? '2 classes' : p.price_cents ? money(p.price_cents) : 'Free'}${p.billing_interval ? '<span> /' + esc(p.billing_interval) + '</span>' : ''}</div>
-    </label>`).join('');
+    </label>`).join(''));
   $('wsinfo').hidden = current.kind !== 'workshop';
   $('wsinfo').innerHTML = `<b>How workshop pricing works</b> Unlimited members and class pass holders pay the member price of ${money(current.member_price_cents || 2500)}. If you have an active class pass, you can also use 2 classes from it instead. Everyone else, including Drop In, First Class Free and 3 for $45, pays the full price of ${money(current.price_cents || 4000)}.` +
     (window.bloomStatus ? '' : ' <b style="display:inline">Log in below to see your price.</b>');
