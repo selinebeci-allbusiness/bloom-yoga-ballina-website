@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join Bloom Yoga Ballina</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap">
+<style>
+/* Studio sign-up: the student scans the QR code Selin shows in the back office, creates their account with Google,
+   and the back office books them into the class. */
+body{margin:0;background:#F4EDE2;color:#33312A;font-family:"Avenir Next","DM Sans",system-ui,sans-serif;font-size:17px;line-height:1.5}
+main{max-width:440px;margin:0 auto;padding:48px 22px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;color:#A94F2C;font-size:32px;line-height:1.2;margin:0 0 10px}
+p{margin:0 0 16px;color:#504D42}
+.google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#FAFBF9;color:#33312A;border:1px solid #E7C6BD;border-radius:4px;min-height:52px;font:inherit;font-weight:600;cursor:pointer}
+.google:disabled{opacity:.5}
+label{display:block;font-size:14px;color:#504D42;margin:18px 0 0}
+input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border:1px solid #E7C6BD;border-radius:4px;background:#FAFBF9;padding:0 12px;font:inherit;font-size:16px}
+.btn{width:100%;min-height:52px;margin-top:14px;border-radius:4px;border:1.5px solid #A94F2C;background:#A94F2C;color:#F4EDE2;font:inherit;font-weight:600;cursor:pointer}
+.err{color:#A94F2C;font-size:15px;min-height:22px;margin-top:10px}
+.small{font-size:14px}
+.tick{font-size:44px;color:#A94F2C;margin:0 0 6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <img src="/images/favicon-512.png" alt="" width="56" height="56" style="border-radius:50%;margin-bottom:18px">
+  <section id="start">
+    <h1>Welcome to Bloom Yoga Ballina</h1>
+    <p>Create your account with Google. It takes a few seconds, then Selin will book you into class.</p>
+    <button class="google" id="google" type="button">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Create account with Google
+    </button>
+    <p class="small" style="margin-top:16px">No Google account? Let Selin know and she will add you with your email instead.</p>
+  </section>
+  <section id="phoneStep" hidden>
+    <h1 id="hello">Nearly done</h1>
+    <p>Add your mobile number so we can reach you about class changes.</p>
+    <form id="phoneForm">
+      <label>Mobile number<input id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="04xx xxx xxx"></label>
+      <button class="btn" type="submit">Finish</button>
+    </form>
+  </section>
+  <section id="done" hidden>
+    <div class="tick">✓</div>
+    <h1 id="doneTitle">You're all set</h1>
+    <p>Your account is ready. Selin is booking you in now. You can see your classes any time under Member Login on the website.</p>
+    <p class="small">Please bring a water bottle, and kindly skip perfume or strong scents in the yoga room.</p>
+  </section>
+  <div class="err" id="err" role="alert"></div>
+</main>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SB_URL = 'https://iypzxiwqxqbgjtlvvjbx.supabase.co';
+const KEY = 'sb_publishable_pGkYCEEpCay3d1BRUnAqAQ_aAf-G5es';
+const sb = createClient(SB_URL, KEY, {auth: {persistSession: true, detectSessionInUrl: true}});
+const $ = id => document.getElementById(id);
+const show = id => ['start', 'phoneStep', 'done'].forEach(s => $(s).hidden = s !== id);
+
+// The QR code carries ?t=<token>. Keep it while the student goes to Google and back (Google returns to /join/ without it).
+const fromUrl = new URLSearchParams(location.search).get('t');
+if (fromUrl && /^[0-9a-f-]{36}$/i.test(fromUrl)) { localStorage.setItem('bloomJoinToken', fromUrl); history.replaceState(null, '', location.pathname); }
+const token = localStorage.getItem('bloomJoinToken');
+if (!token) { $('err').textContent = 'This link has expired. Please ask Selin to show the code again.'; $('google').disabled = true; }
+
+$('google').addEventListener('click', async () => {
+  $('google').disabled = true; $('err').textContent = '';
+  // A different person may have used this phone before: start from a clean sign-in.
+  await sb.auth.signOut();
+  sessionStorage.setItem('bloomJoinWent', '1');
+  const { error } = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname, queryParams: {prompt: 'select_account'}}});
+  if (error) { $('google').disabled = false; $('err').textContent = 'Google sign-in is not available right now. Please let Selin know.'; }
+});
+
+async function claim(phone) {
+  const { data, error } = await sb.rpc('claim_door_signup', {p_token: token, p_phone: phone || null});
+  const st = data?.status;
+  if (error || !st) { $('err').textContent = 'Something went wrong. Please let Selin know.'; return null; }
+  if (st === 'expired' || st === 'used') { localStorage.removeItem('bloomJoinToken'); $('err').textContent = 'This code has expired. Please ask Selin to show it again.'; show('start'); return null; }
+  if (st !== 'ok') { $('err').textContent = 'Your account is still being set up. Please try again in a moment.'; return null; }
+  return data;
+}
+
+let claiming = false;
+async function signedIn(session) {
+  // Only after this person signed in on this page (not a leftover login on a shared phone).
+  if (!token || claiming || !sessionStorage.getItem('bloomJoinWent')) return;
+  claiming = true;
+  const r = await claim(null);
+  if (!r) { claiming = false; return; }
+  sessionStorage.removeItem('bloomJoinWent');
+  const name = r.first_name || '';
+  $('hello').textContent = name ? `Nearly done, ${name}` : 'Nearly done';
+  $('doneTitle').textContent = name ? `You're all set, ${name}` : "You're all set";
+  const { data: me } = await sb.from('students').select('phone').eq('user_id', session.user.id).maybeSingle();
+  if (me?.phone) { localStorage.removeItem('bloomJoinToken'); show('done'); } else show('phoneStep');
+}
+
+$('phoneForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await claim($('phone').value.trim());
+  if (r) { localStorage.removeItem('bloomJoinToken'); show('done'); }
+});
+
+const { data: { session } } = await sb.auth.getSession();
+if (session) signedIn(session);
+sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && s) signedIn(s); });
+</script>
+</body>
+</html>
