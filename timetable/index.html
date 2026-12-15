@@ -925,7 +925,11 @@ function paintWho() {
     setCMode(cmode);
   }
 }
-document.addEventListener('bloom:checkout', () => { cmode = 'in'; paintWho(); });
+/* Booking a First Class Free is usually someone's first visit: open on Create account, with Log in as the option. */
+document.addEventListener('bloom:checkout', () => {
+  const free = document.documentElement.classList.contains('free-only') || document.querySelector('input[name=opt]:checked')?.value === 'first-class-free';
+  cmode = free ? 'up' : 'in'; paintWho();
+});
 
 /* Book Now account step: Log in by default, or switch to Create account (Google, or name, email, mobile, password). */
 let cmode = 'in';
