@@ -922,6 +922,13 @@ function paintWho() {
     prefill();
     /* Logged in: no details form, unless their account is missing a name. */
     $('guestFields').hidden = !!($('fname').value.trim() && $('femail').value.trim());
+  } else if (freeNow()) {
+    /* First Class Free: no password and no account. Just name, email and mobile, then book.
+       The booking is saved to their email, so My Account shows it if they log in with that email later. */
+    box.className = 'who out'; box.innerHTML = '';
+    $('cguest').hidden = false;
+    $('cguest').innerHTML = 'Been here before? <button class="link" id="clogin" type="button" style="padding:0">Log in</button>';
+    $('cacct').hidden = true; $('guestFields').hidden = false;
   } else {
     box.className = 'who out';
     box.innerHTML = `<div class="lopt"><p class="lopt-h" id="cOpt1">Option 1: Log in with Google</p>
@@ -931,6 +938,10 @@ function paintWho() {
     setCMode(cmode);
   }
 }
+function freeNow() {
+  return document.documentElement.classList.contains('free-only') || document.querySelector('input[name=opt]:checked')?.value === 'first-class-free';
+}
+$('opts').addEventListener('change', () => paintWho());
 /* Booking a First Class Free is usually someone's first visit: open on Create account, with Log in as the option. */
 document.addEventListener('bloom:checkout', () => {
   const free = document.documentElement.classList.contains('free-only') || document.querySelector('input[name=opt]:checked')?.value === 'first-class-free';
@@ -953,7 +964,7 @@ function setCMode(m) {
 $('cSwitch').addEventListener('click', () => { setCMode(cmode === 'up' ? 'in' : 'up'); $('ferr').textContent = ''; });
 /* Not logged in yet: log in or create the account first, then carry on with the booking. */
 $('form').addEventListener('submit', async e => {
-  if (user) return;
+  if (user || $('cacct').hidden) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const err = t => { $('ferr').textContent = t; };
   if ($('rest').inert) return;
