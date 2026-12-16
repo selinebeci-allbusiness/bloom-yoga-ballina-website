@@ -53,8 +53,13 @@ const B = {
   },
 } as const;
 const PHOTOS = [
+  { f: "hall-savasana-adjust.jpg", alt: "Selin kneeling beside a student, gently holding her hand during relaxation" },
+  { f: "hall-childs-pose-front.jpg", alt: "Selin at the front of the hall as the class rests in child's pose" },
   { f: "class-triangle.jpg", alt: "A yoga class in the hall reaching up in triangle pose beside cork blocks" },
+  { f: "hall-childs-pose-wide.jpg", alt: "The whole class in child's pose with morning sun across the hall floor" },
+  { f: "hall-adjust-close.jpg", alt: "Selin guiding a student's arm as the class lies in relaxation" },
   { f: "class-seated-twist.jpg", alt: "Students sitting on blocks in a gentle seated twist" },
+  { f: "hall-savasana.jpg", alt: "The class lying in relaxation in a circle around the hall" },
   { f: "class-childs-pose.jpg", alt: "Students resting in child's pose on their mats" },
   { f: "class-rolling-mats.jpg", alt: "Smiles as students roll up their mats after class" },
 ];
