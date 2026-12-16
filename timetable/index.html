@@ -341,12 +341,29 @@ async function load() {
     }
   }
   /* Coming back from Google sign-in started in the Book Now window: reopen that class. */
-  const resume = sessionStorage.getItem('bloomResume');
+  let resume = sessionStorage.getItem('bloomResume');
   if (resume) {
     sessionStorage.removeItem('bloomResume');
-    const s = sessions.find(x => String(x.id) === resume);
-    if (s) { selectedDay = ymd(new Date(s.starts_at)); weekStart = todayStart(); render(); openCheckout(resume); }
+    try { resume = JSON.parse(resume); } catch (e) { resume = {id: resume}; }
+    if (typeof resume !== 'object' || !resume) resume = {id: String(resume)};
+    const s = sessions.find(x => String(x.id) === String(resume.id));
+    if (s) {
+      selectedDay = ymd(new Date(s.starts_at)); weekStart = todayStart(); render(); openCheckout(String(resume.id));
+      /* They had already chosen a paid option (e.g. a Drop In): pick it again and go straight to payment. */
+      const pick = resume.opt && document.querySelector(`input[name=opt][value="${CSS.escape(resume.opt)}"]`);
+      if (pick && $('sheet').classList.contains('open') && $('paydone').style.display !== 'block') {
+        pick.checked = true; total();
+        if (!['first-class-free', 'my-package'].includes(resume.opt)) resumeToPayment();
+      }
+    }
   }
+}
+
+/* After Google sign-in: wait until the login has loaded (name and email filled in), then continue to payment. */
+function resumeToPayment(tries = 0) {
+  if (!$('sheet').classList.contains('open')) return;
+  if (window.bloomStatus && $('fname').value.trim() && $('femail').value.trim()) { $('form').requestSubmit(); return; }
+  if (tries < 40) setTimeout(() => resumeToPayment(tries + 1), 250);
 }
 
 /* The Free Class page shows classes and workshops; workshops are never free (explained when booking). */
@@ -1083,7 +1100,9 @@ document.addEventListener('click', async e => {
   else if (t.id === 'tabUp') setMode('up');
   else if (t.dataset.id) setTimeout(prefill, 0);
   else if (t.id === 'agoogle' || t.id === 'cgoogle') {
-    if ($('sheet').classList.contains('open') && $('sheet').dataset.id) sessionStorage.setItem('bloomResume', $('sheet').dataset.id);
+    /* Remember the class and the chosen option, so the booking carries on after Google. */
+    if ($('sheet').classList.contains('open') && $('sheet').dataset.id) sessionStorage.setItem('bloomResume', JSON.stringify({
+      id: $('sheet').dataset.id, opt: document.querySelector('input[name=opt]:checked')?.value || null}));
     /* Google won't open inside an iframe, so when embedded on the website go full-page for the sign-in. */
     const framed = window.top !== window;
     const { data, error } = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: here(), skipBrowserRedirect: framed}});
