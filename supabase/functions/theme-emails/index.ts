@@ -8,7 +8,8 @@
 //
 //   GET  ?tick=1                -> run the schedule (pg_cron every 5 minutes; safe to call any time)
 //   GET  ?preview=<token>       -> the email as subscribers see it (token from theme_emails.preview_token)
-//   GET/POST ?u=<token>         -> unsubscribe (link in every email; POST is the one-click unsubscribe)
+//   POST ?u=<token>             -> unsubscribe (one-click from the email's List-Unsubscribe header, and the
+//                                  Unsubscribe pages on bloomyogaballina.com.au/unsubscribe and selinebeci.com/yoga/unsubscribe)
 //   GET  ?status=1              -> which MailerLite accounts are connected, and how many subscribers
 //
 // Each business only sends once Selin says it's live: theme_private send_bloom / send_yoga = "on". Until then its
@@ -95,9 +96,12 @@ async function sign(text: string) {
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(text)));
   return [...sig.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function unsubUrl(brand: Brand, email: string) {
+// The link in the email opens the business's own Unsubscribe page (Supabase can't show web pages);
+// the List-Unsubscribe header points straight here for one-click unsubscribing.
+const UNSUB_PAGE = { bloom: "https://www.bloomyogaballina.com.au/unsubscribe/", yoga: "https://www.selinebeci.com/yoga/unsubscribe" };
+async function unsubToken(brand: Brand, email: string) {
   const p = b64u(brand + "|" + email.toLowerCase());
-  return `${SELF}?u=${p}.${await sign(p)}`;
+  return `${p}.${await sign(p)}`;
 }
 
 // ---------- the email ----------
@@ -213,8 +217,9 @@ async function sendOne(e: any, week: any, theme: any) {
     if (!todo.length) continue;
     const items = [];
     for (const s of todo) {
-      const u = await unsubUrl(brand, s.email);
-      items.push({ to: s.email, subject: e.subject, unsubscribe_url: u, html: render(brand, e, { name: theme.name, position: week.position }, { first: s.first, unsub: u }) });
+      const t = await unsubToken(brand, s.email);
+      items.push({ to: s.email, subject: e.subject, unsubscribe_url: `${SELF}?u=${t}`,
+        html: render(brand, e, { name: theme.name, position: week.position }, { first: s.first, unsub: `${UNSUB_PAGE[brand]}?u=${t}` }) });
     }
     try { await resendBatch(items, brand); }
     catch (err) {
@@ -315,29 +320,25 @@ async function tick() {
   return log;
 }
 
-// ---------- unsubscribe page ----------
-function page(brand: Brand | null, title: string, text: string) {
-  const c = B[brand || "bloom"];
-  return html(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;background:${c.bg};font-family:Helvetica,Arial,sans-serif;color:${c.ink}"><div style="max-width:480px;margin:60px auto;background:${c.card};border-radius:18px 0;padding:30px">
-${c.head}<h1 style="font-family:Georgia,serif;font-weight:400;font-size:24px;color:${c.accent};margin:22px 0 10px">${esc(title)}</h1><p style="line-height:1.6">${text}</p></div></body></html>`);
-}
-async function unsubscribe(token: string, req: Request) {
+// ---------- unsubscribe ----------
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+async function unsubscribe(token: string) {
+  const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
   const [p, s] = token.split(".");
-  if (!p || !s || (await sign(p)) !== s) return page(null, "Link not valid", "This unsubscribe link isn't valid. Please reply to any of our emails and we'll take you off the list.");
+  if (!p || !s || (await sign(p)) !== s) return out({ ok: false, error: "invalid" }, 400);
   const [brand, email] = unb64u(p).split("|") as [Brand, string];
-  if (!B[brand] || !email) return page(null, "Link not valid", "This unsubscribe link isn't valid.");
+  if (!B[brand] || !email) return out({ ok: false, error: "invalid" }, 400);
   await db.from("theme_unsubscribes").upsert({ brand, address: email }, { onConflict: "brand,address", ignoreDuplicates: true });
   await mailerliteUnsubscribe(brand, email);
-  if (req.method === "POST") return json({ ok: true });
-  return page(brand, "You're unsubscribed", `You won't get the weekly theme emails from ${esc(B[brand].name)} any more. Booking emails for classes you book still come as usual. Changed your mind? Just reply to any of our emails.`);
+  return out({ ok: true, brand: B[brand].name });
 }
 
 Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
+    if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
     const u = url.searchParams.get("u");
-    if (u) return await unsubscribe(u, req);
+    if (u) return req.method === "POST" ? await unsubscribe(u) : json({ error: "Use the Unsubscribe link in the email." }, 400);
     const pv = url.searchParams.get("preview");
     if (pv) {
       if (!/^[0-9a-f-]{36}$/i.test(pv)) return html("Not found", 404);
