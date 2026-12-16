@@ -81,9 +81,9 @@ body{overflow-x:clip}
   <div style="background:#504D42;color:#F4EDE2;font-size:14px;line-height:1.4">
     <div style="max-width:1200px;margin:0 auto;padding:10px 24px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center">
       <span>A little yoga studio taking shape in Ballina, NSW</span>
-      <a href="https://www.instagram.com/bloomyogaballina/" target="_blank" rel="noopener" style="color:#F4EDE2;display:inline-flex;align-items:center;gap:8px;text-underline-offset:3px">
+      <a href="https://www.instagram.com/selinonthemat/" target="_blank" rel="noopener" style="color:#F4EDE2;display:inline-flex;align-items:center;gap:8px;text-underline-offset:3px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.8"></circle></svg>
-        Follow along: bloomyogaballina
+        Follow along: selinonthemat
       </a>
     </div>
   </div>
@@ -134,8 +134,8 @@ body{overflow-x:clip}
       <div style="display:flex;flex-direction:column;gap:4px">
         <span>2/11 Westland Place, West Ballina, NSW 2478</span>
         <a href="https://www.bloomyogaballina.com.au" style="display:inline-flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A94F2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"></path></svg>www.bloomyogaballina.com.au</a>
-        <a href="mailto:selin@bloomyogaballina.com.au" style="display:inline-flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A94F2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M4 7l8 6 8-6"></path></svg>selin@bloomyogaballina.com.au</a>
-        <a href="https://www.instagram.com/bloomyogaballina/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A94F2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="#A94F2C"></circle></svg>@bloomyogaballina</a>
+        <a href="mailto:selin@selinonthemat.com.au" style="display:inline-flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A94F2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M4 7l8 6 8-6"></path></svg>selin@selinonthemat.com.au</a>
+        <a href="https://www.instagram.com/selinonthemat/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A94F2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.6" fill="#A94F2C"></circle></svg>@selinonthemat</a>
         <a href="https://www.facebook.com/profile.php?id=61596677271135" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A94F2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" rx="5"></rect><path d="M15.5 8H14a2 2 0 0 0-2 2v11"></path><path d="M9.5 13.5h5"></path></svg>Facebook</a>
       </div>
       <span style="font-size:14px">© 2027 Bloom Yoga Ballina</span>
@@ -268,7 +268,7 @@ $('hpSheet').addEventListener('click', e => { if (e.target.id === 'hpSheet') clo
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('hpSheet').classList.contains('open')) close(); });
 
 const ERRORS = {BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.', BAD_START_DATE: 'Please choose a start date from today up to six months ahead.',
-  OFFER_CLOSED: 'Sorry, this offer has ended or has already been used on this account. If you think this is a mistake, please email selin@bloomyogaballina.com.au.', STRIPE_JS: 'Payment could not load. Please check your connection and try again.'};
+  OFFER_CLOSED: 'Sorry, this offer has ended or has already been used on this account. If you think this is a mistake, please email selin@selinonthemat.com.au.', STRIPE_JS: 'Payment could not load. Please check your connection and try again.'};
 $('hpForm').addEventListener('submit', async e => {
   e.preventDefault();
   const err = t => { $('hpErr').textContent = t; };
@@ -325,7 +325,7 @@ async function paid(id, note = '') {
       (res.expires_at ? `Come to as many classes as you like from ${esc(dayText(res.starts_at || new Date()))} to ${esc(dayText(new Date(new Date(res.expires_at) - 1)))}. ` : '') +
       esc(note) + 'It never expires: book your classes on the timetable whenever you\'re ready, and pick "Use my 3 Classes for $45". A receipt is on its way to your email.' +
       '<a class="btn btn-primary" href="/timetable/" style="margin-top:16px;width:100%;box-sizing:border-box">Book your classes</a>'
-    : '<b>Payment received.</b><br>We are still setting up your pass. If it does not show on the timetable soon, email <a href="mailto:selin@bloomyogaballina.com.au">selin@bloomyogaballina.com.au</a> and we will sort it out.';
+    : '<b>Payment received.</b><br>We are still setting up your pass. If it does not show on the timetable soon, email <a href="mailto:selin@selinonthemat.com.au">selin@selinonthemat.com.au</a> and we will sort it out.';
 }
 
 setMode('in');
