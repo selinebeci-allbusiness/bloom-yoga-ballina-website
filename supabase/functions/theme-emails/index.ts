@@ -11,6 +11,7 @@
 //   POST ?u=<token>             -> unsubscribe (one-click from the email's List-Unsubscribe header, and the
 //                                  Unsubscribe pages on bloomyogaballina.com.au/unsubscribe and selinebeci.com/yoga/unsubscribe)
 //   GET  ?status=1              -> which MailerLite accounts are connected, and how many subscribers
+//   POST ?add=1                 -> the agents app adds new Bloom students to MailerLite (group "Bloom Students")
 //
 // Each business only sends once Selin says it's live: theme_private send_bloom / send_yoga = "on". Until then its
 // drafts can be reviewed but nothing goes to subscribers (on its Sunday it's marked "not sent"), and no reminders.
@@ -325,6 +326,51 @@ async function tick() {
   return log;
 }
 
+// ---------- new students from the agents app ----------
+// POST ?add=1 {secret, group, contacts:[{email, name}]} -> adds each person to the Bloom MailerLite account and the group.
+// Never resubscribes anyone: unsubscribed, bounced, junk or unconfirmed people are skipped and left as they are.
+async function mlFetch(key: string, path: string, init?: RequestInit) {
+  return await fetch("https://connect.mailerlite.com/api" + path, { ...init, headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" } });
+}
+async function groupId(key: string, name: string) {
+  const r = await mlFetch(key, `/groups?filter[name]=${encodeURIComponent(name)}&limit=100`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("MailerLite groups " + r.status);
+  const g = (j.data || []).find((x: any) => String(x.name).toLowerCase() === name.toLowerCase());
+  if (g) return String(g.id);
+  const c = await mlFetch(key, "/groups", { method: "POST", body: JSON.stringify({ name }) });
+  const cj = await c.json().catch(() => ({}));
+  if (!c.ok) throw new Error("MailerLite create group " + c.status);
+  return String(cj.data.id);
+}
+async function addContacts(body: any) {
+  if (!body?.secret || body.secret !== (await priv("agents_secret"))) return json({ error: "forbidden" }, 403);
+  const key = Deno.env.get(B.bloom.mlKey);
+  if (!key) return json({ error: "not_connected" }, 409);
+  const gid = await groupId(key, String(body.group || "Bloom Students"));
+  const results: { email: string; result: string }[] = [];
+  for (const c of (body.contacts || []).slice(0, 100)) {
+    const email = String(c.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { results.push({ email, result: "skipped" }); continue; }
+    try {
+      const g = await mlFetch(key, "/subscribers/" + encodeURIComponent(email));
+      if (g.status === 404) {
+        const parts = String(c.name || "").trim().split(/\s+/).filter(Boolean);
+        const r = await mlFetch(key, "/subscribers", { method: "POST", body: JSON.stringify({ email, fields: { name: parts[0] || "", last_name: parts.slice(1).join(" ") }, groups: [gid] }) });
+        results.push({ email, result: r.ok ? "added" : "failed" });
+        continue;
+      }
+      if (!g.ok) { results.push({ email, result: "failed" }); continue; }
+      const sub = (await g.json()).data;
+      if (sub.status !== "active") { results.push({ email, result: "skipped" }); continue; }
+      if ((sub.groups || []).some((x: any) => String(x.id) === gid)) { results.push({ email, result: "already" }); continue; }
+      const r = await mlFetch(key, `/subscribers/${sub.id}/groups/${gid}`, { method: "POST" });
+      results.push({ email, result: r.ok ? "tagged" : "failed" });
+    } catch { results.push({ email, result: "failed" }); }
+  }
+  return json({ ok: true, results });
+}
+
 // ---------- unsubscribe ----------
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 async function unsubscribe(token: string) {
@@ -342,6 +388,7 @@ Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+    if (url.searchParams.has("add") && req.method === "POST") return await addContacts(await req.json().catch(() => ({})));
     const u = url.searchParams.get("u");
     if (u) return req.method === "POST" ? await unsubscribe(u) : json({ error: "Use the Unsubscribe link in the email." }, 400);
     const pv = url.searchParams.get("preview");
