@@ -11,7 +11,8 @@
 //   POST ?u=<token>             -> unsubscribe (one-click from the email's List-Unsubscribe header, and the
 //                                  Unsubscribe pages on bloomyogaballina.com.au/unsubscribe and selinebeci.com/yoga/unsubscribe)
 //   GET  ?status=1              -> which MailerLite accounts are connected, and how many subscribers
-//   POST ?add=1                 -> the agents app adds new Bloom students to MailerLite (group "Bloom Students")
+//   POST ?add=1                 -> add new students to MailerLite: Bloom (agents app, "Bloom Students") or Yoga with Selin
+//                                  (yoga-mailerlite-sync, "Yoga with Selin Students")
 //
 // Each business only sends once Selin says it's live: theme_private send_bloom / send_yoga = "on". Until then its
 // drafts can be reviewed but nothing goes to subscribers (on its Sunday it's marked "not sent"), and no reminders.
@@ -327,7 +328,7 @@ async function tick() {
 }
 
 // ---------- new students from the agents app ----------
-// POST ?add=1 {secret, group, contacts:[{email, name}]} -> adds each person to the Bloom MailerLite account and the group.
+// POST ?add=1 {brand, secret, group, contacts:[{email, name}]} -> adds each person to that brand's MailerLite account and the group.
 // Never resubscribes anyone: unsubscribed, bounced, junk or unconfirmed people are skipped and left as they are.
 async function mlFetch(key: string, path: string, init?: RequestInit) {
   return await fetch("https://connect.mailerlite.com/api" + path, { ...init, headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" } });
@@ -344,10 +345,13 @@ async function groupId(key: string, name: string) {
   return String(cj.data.id);
 }
 async function addContacts(body: any) {
-  if (!body?.secret || body.secret !== (await priv("agents_secret"))) return json({ error: "forbidden" }, 403);
-  const key = Deno.env.get(B.bloom.mlKey);
+  // Bloom students come from the agents app; Yoga with Selin students from yoga-mailerlite-sync (selin-ebeci project).
+  const brand: Brand = body?.brand === "yoga" ? "yoga" : "bloom";
+  const secret = await priv(brand === "yoga" ? "yoga_relay_secret" : "agents_secret");
+  if (!body?.secret || !secret || body.secret !== secret) return json({ error: "forbidden" }, 403);
+  const key = Deno.env.get(B[brand].mlKey);
   if (!key) return json({ error: "not_connected" }, 409);
-  const gid = await groupId(key, String(body.group || "Bloom Students"));
+  const gid = await groupId(key, String(body.group || (brand === "yoga" ? "Yoga with Selin Students" : "Bloom Students")));
   const results: { email: string; result: string }[] = [];
   for (const c of (body.contacts || []).slice(0, 100)) {
     const email = String(c.email || "").trim().toLowerCase();
