@@ -17,7 +17,7 @@
 // Each business only sends once Selin says it's live: theme_private send_bloom / send_yoga = "on". Until then its
 // drafts can be reviewed but nothing goes to subscribers (on its Sunday it's marked "not sent"), and no reminders.
 //
-// Secrets: RESEND_API_KEY (Bloom sending, already set), MAILERLITE_BLOOM_API_KEY, MAILERLITE_YOGA_API_KEY.
+// Secrets: BLOOM_RESEND_API_KEY (Bloom sending), MAILERLITE_BLOOM_API_KEY, MAILERLITE_YOGA_API_KEY.
 // Yoga with Selin emails go out from yoga@selinebeci.com through yoga-theme-relay in the selin-ebeci project.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SIGNATURES } from "./signatures.ts";
@@ -187,8 +187,8 @@ async function resendBatch(items: { to: string; subject: string; html: string; u
     if (!r.ok) throw new Error("yoga relay: " + (j?.error || r.status));
     return;
   }
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) throw new Error("RESEND_API_KEY not set");
+  const key = Deno.env.get("BLOOM_RESEND_API_KEY");
+  if (!key) throw new Error("BLOOM_RESEND_API_KEY not set");
   const r = await fetch("https://api.resend.com/emails/batch", {
     method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify(items.map((i) => ({ from: B[brand].from, to: [i.to], reply_to: B[brand].reply, subject: i.subject, html: i.html,
@@ -198,7 +198,7 @@ async function resendBatch(items: { to: string; subject: string; html: string; u
   if (!r.ok) throw new Error("Resend: " + (j?.message || r.status));
 }
 async function notify(subject: string, body: string) {
-  const key = Deno.env.get("RESEND_API_KEY");
+  const key = Deno.env.get("BLOOM_RESEND_API_KEY");
   if (!key) return;
   await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },

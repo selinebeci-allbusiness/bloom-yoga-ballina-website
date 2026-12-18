@@ -1,6 +1,6 @@
 // Sends Bloom's queued emails (public.email_outbox): a receipt after every payment and a confirmation after every booking.
 // Triggered by the database whenever an email is queued; it only ever sends what is already queued.
-// Needs the RESEND_API_KEY secret. Until it is set, queued emails are marked skipped (nothing is sent later by surprise).
+// Needs the BLOOM_RESEND_API_KEY secret. Until it is set, queued emails are marked skipped (nothing is sent later by surprise).
 // Every email ends with Selin's Bloom signature (signature.ts, the same one used in Gmail).
 // The 3 for $45 offer and the "keep your practice going" email also go as a text, through Selin's ClickSend account
 // via yoga-theme-relay in the selin-ebeci project (shared secret: theme_private yoga_relay_secret).
@@ -159,10 +159,10 @@ ${SIGNATURE}`);
 }
 
 Deno.serve(async () => {
-  const key = Deno.env.get("RESEND_API_KEY");
+  const key = Deno.env.get("BLOOM_RESEND_API_KEY");
   if (!key) {
     await db.from("email_outbox").update({ status: "skipped", error: "email sending not set up yet" }).eq("status", "pending");
-    return new Response(JSON.stringify({ waiting: "RESEND_API_KEY not set" }), { headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ waiting: "BLOOM_RESEND_API_KEY not set" }), { headers: { "Content-Type": "application/json" } });
   }
   const since = new Date(Date.now() - 2 * 864e5).toISOString();
   const { data: queue } = await db.from("email_outbox").select("*").eq("status", "pending").gte("created_at", since).lte("send_after", new Date().toISOString())
