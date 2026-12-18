@@ -666,8 +666,11 @@ $('form').addEventListener('submit', e => {
   const freeSel = document.querySelector('input[name=opt]:checked')?.value === 'first-class-free';
   if (freeSel && !document.querySelector('input[name=where]:checked')) { $('ferr').textContent = 'Please tell us whether you are local or visiting.'; return; }
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) { $('ferr').textContent = 'Please add your name and a valid email.'; return; }
-  if (freeSel && $('guestFields').dataset.needPhone && $('fphone').value.replace(/\D/g, '').length < 8) {
-    $('ferr').textContent = 'Last step: add your mobile number, then confirm your free class.'; $('fphone').focus(); return;
+  /* Every First Class Free needs a mobile, so the offer text can reach them after class. */
+  if (freeSel && $('fphone').value.replace(/\D/g, '').length < 8) {
+    if ($('guestFields').hidden) $('guestFields').hidden = false;
+    $('ferr').textContent = $('guestFields').dataset.needPhone ? 'Last step: add your mobile number, then confirm your free class.' : 'Please add your mobile number.';
+    $('fphone').focus(); return;
   }
   $('ferr').textContent = '';
   if (freeSel) { bookFree(name, email, $('fphone').value.trim()); return; }
