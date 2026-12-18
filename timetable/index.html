@@ -355,6 +355,12 @@ async function load() {
         pick.checked = true; total();
         if (!['first-class-free', 'my-package'].includes(resume.opt)) resumeToPayment();
       }
+      /* A First Class Free started with Google: put back their local/visiting answer and book it straight away. */
+      if ((resume.free || resume.opt === 'first-class-free') && $('sheet').classList.contains('open') && $('paydone').style.display !== 'block') {
+        const w = resume.where && document.querySelector(`input[name=where][value="${CSS.escape(resume.where)}"]`);
+        if (w) { w.checked = true; localCheck(); }
+        if (resume.where === 'local') resumeToPayment();
+      }
     }
   }
 }
@@ -942,7 +948,10 @@ function paintWho() {
   } else if (freeNow()) {
     /* First Class Free: no password and no account. Just name, email and mobile, then book.
        The booking is saved to their email, so My Account shows it if they log in with that email later. */
-    box.className = 'who out'; box.innerHTML = '';
+    box.className = 'who out';
+    box.innerHTML = `<div class="lopt"><p class="lopt-h" id="cOpt1">Quickest: create your account with Google</p>
+      <button class="google" id="cgoogle" type="button">${GOOGLE_ICON}<span id="cGoogleLabel">Create account with Google</span></button></div>
+      <div class="or big">or just add your details</div>`;
     $('cguest').hidden = false;
     $('cguest').innerHTML = 'Been here before? <button class="link" id="clogin" type="button" style="padding:0">Log in</button>';
     $('cacct').hidden = true; $('guestFields').hidden = false;
@@ -1102,7 +1111,8 @@ document.addEventListener('click', async e => {
   else if (t.id === 'agoogle' || t.id === 'cgoogle') {
     /* Remember the class and the chosen option, so the booking carries on after Google. */
     if ($('sheet').classList.contains('open') && $('sheet').dataset.id) sessionStorage.setItem('bloomResume', JSON.stringify({
-      id: $('sheet').dataset.id, opt: document.querySelector('input[name=opt]:checked')?.value || null}));
+      id: $('sheet').dataset.id, opt: document.querySelector('input[name=opt]:checked')?.value || null,
+      where: document.querySelector('input[name=where]:checked')?.value || null, free: freeNow()}));
     /* Google won't open inside an iframe, so when embedded on the website go full-page for the sign-in. */
     const framed = window.top !== window;
     const { data, error } = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: here(), skipBrowserRedirect: framed}});
