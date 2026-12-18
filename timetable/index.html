@@ -359,12 +359,20 @@ async function load() {
       if ((resume.free || resume.opt === 'first-class-free') && $('sheet').classList.contains('open') && $('paydone').style.display !== 'block') {
         const w = resume.where && document.querySelector(`input[name=where][value="${CSS.escape(resume.where)}"]`);
         if (w) { w.checked = true; localCheck(); }
-        if (resume.where === 'local') resumeToPayment();
+        if (resume.where === 'local') resumeFreeBooking();
       }
     }
   }
 }
 
+/* After Google sign-in for a First Class Free: wait for the login and the mobile check, then book it
+   (or stop at the mobile field with a short note, if there is no mobile on file yet). */
+function resumeFreeBooking(tries = 0) {
+  if (!$('sheet').classList.contains('open')) return;
+  const gf = $('guestFields');
+  if (window.bloomStatus && $('fname').value.trim() && $('femail').value.trim() && gf.dataset.phoneChecked === '1') { $('form').requestSubmit(); return; }
+  if (tries < 40) setTimeout(() => resumeFreeBooking(tries + 1), 250);
+}
 /* After Google sign-in: wait until the login has loaded (name and email filled in), then continue to payment. */
 function resumeToPayment(tries = 0) {
   if (!$('sheet').classList.contains('open')) return;
@@ -658,6 +666,9 @@ $('form').addEventListener('submit', e => {
   const freeSel = document.querySelector('input[name=opt]:checked')?.value === 'first-class-free';
   if (freeSel && !document.querySelector('input[name=where]:checked')) { $('ferr').textContent = 'Please tell us whether you are local or visiting.'; return; }
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) { $('ferr').textContent = 'Please add your name and a valid email.'; return; }
+  if (freeSel && $('guestFields').dataset.needPhone && $('fphone').value.replace(/\D/g, '').length < 8) {
+    $('ferr').textContent = 'Last step: add your mobile number, then confirm your free class.'; $('fphone').focus(); return;
+  }
   $('ferr').textContent = '';
   if (freeSel) { bookFree(name, email, $('fphone').value.trim()); return; }
   const choice = document.querySelector('input[name=opt]:checked')?.value;
@@ -945,6 +956,16 @@ function paintWho() {
     prefill();
     /* Logged in: no details form, unless their account is missing a name. */
     $('guestFields').hidden = !!($('fname').value.trim() && $('femail').value.trim());
+    /* A First Class Free with no mobile on file (e.g. signed up with Google): ask for it, so they can get the offer text. */
+    const gf = $('guestFields'); gf.dataset.needPhone = ''; gf.dataset.phoneChecked = '';
+    if (freeNow() && !$('fphone').value.trim()) {
+      sb.from('students').select('phone').maybeSingle().then(r => r, () => ({})).then(r => {
+        const ph = r?.data?.phone || '';
+        if (ph) $('fphone').value = ph;
+        else { gf.dataset.needPhone = '1'; gf.hidden = false; }
+        gf.dataset.phoneChecked = '1';
+      });
+    } else gf.dataset.phoneChecked = '1';
   } else if (freeNow()) {
     /* First Class Free: no password and no account. Just name, email and mobile, then book.
        The booking is saved to their email, so My Account shows it if they log in with that email later. */
