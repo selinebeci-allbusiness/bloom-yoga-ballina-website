@@ -30,6 +30,34 @@ a:focus-visible{outline:2px solid #504D42;outline-offset:2px}
 <style>.btn-green{background:#A2AEA0;color:#33312A;border-color:#A2AEA0}.btn-green:hover{background:#B5BFB3;border-color:#B5BFB3;color:#33312A}.btn-on-green{color:#33312A!important;background:#FAFBF9!important;border-color:#FAFBF9!important}.btn-on-green:hover{background:#E8ECE6!important;border-color:#E8ECE6!important}</style>
 <style>.btn-green-outline{background:transparent;color:#33312A;border-color:#A2AEA0}.btn-green-outline:hover{background:#A2AEA0;color:#33312A;border-color:#A2AEA0}</style>
 <style>.btn-dark{background:#504D42;color:#FAFBF9;border-color:#504D42}.btn-dark:hover{background:#33312A;border-color:#33312A;color:#FAFBF9}</style>
+<style>
+/* Buy a 5 Class Pass or Unlimited straight from Pricing (same checkout window as the Holiday Pass and 3 for $45 pages). */
+.hp-sheet{position:fixed;inset:0;background:rgba(244,237,226,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;overflow:auto}
+.hp-sheet.open{display:flex}
+.hp-panel{background:#F4EDE2;border:1px solid #E7C6BD;box-shadow:0 12px 40px rgba(80,77,66,.18);border-radius:8px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px max(4vw,20px) 28px;color:#33312A;font-family:"Avenir Next","DM Sans",system-ui,sans-serif;position:relative;margin:auto}
+.hp-panel h2{margin:0 0 4px;font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:28px;color:#A94F2C}
+.hp-close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#FAFBF9;font-size:22px;cursor:pointer;color:#33312A}
+.hp-step{font-weight:600;margin:18px 0 8px}
+.hp-opt{display:flex;gap:12px;align-items:center;background:#FAFBF9;border:1.5px solid transparent;border-radius:4px;padding:14px 16px;margin-bottom:8px;cursor:pointer}
+.hp-opt:has(input:checked){border-color:#A94F2C}
+.hp-opt input{width:20px;height:20px;accent-color:#A94F2C;margin:0;flex:none}
+.hp-opt b{display:block;font-weight:600}.hp-opt span{font-size:14px;color:#504D42}
+.hp-opt .amt{margin-left:auto;font-family:Georgia,serif;font-size:22px;white-space:nowrap}
+.hp-field[hidden]{display:none}
+.hp-field{display:block;margin-bottom:12px;font-size:14px;color:#504D42}
+.hp-field input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:48px;border:1px solid #E7C6BD;border-radius:4px;background:#FAFBF9;padding:0 12px;font:inherit;font-size:16px;color:#33312A}
+.hp-pay{width:100%;margin-top:8px;cursor:pointer}
+.hp-err{color:#A94F2C;font-size:14px;min-height:20px;margin-top:6px}
+.hp-link{background:none;border:0;color:#A94F2C;font:inherit;font-size:15px;cursor:pointer;padding:0;margin-bottom:12px;text-decoration:underline;text-underline-offset:3px}
+.hp-google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#FAFBF9;color:#33312A;border:1px solid #E7C6BD;border-radius:4px;min-height:48px;font:inherit;font-weight:500;cursor:pointer}
+.hp-lopt{border:1px solid #E7C6BD;border-radius:6px;padding:14px 16px}
+.hp-lopt-h{margin:0 0 10px;font-weight:600;font-size:15px;color:#33312A}
+.hp-or.big{font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:12px 0}
+.hp-or{display:flex;align-items:center;gap:10px;color:#504D42;font-size:14px;margin:16px 0}.hp-or::before,.hp-or::after{content:"";flex:1;border-top:1px solid #E7C6BD}
+.hp-who{background:#FAFBF9;border-radius:4px;padding:14px 16px;margin-bottom:8px}
+.hp-small{font-size:14px;color:#504D42;margin:4px 0 12px}
+.hp-done{background:#FAFBF9;border-radius:4px;padding:18px;line-height:1.6}
+</style>
 <style id="bloom-patterns">
 .pat{position:relative;isolation:isolate}
 .pat::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;background-size:cover;opacity:.6}
@@ -268,25 +296,25 @@ ml('account', '2783893');
         <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2;color:#33312A">Drop In</h3>
         <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:48px;line-height:1;color:#33312A">$25</p>
         <p style="margin:0;font-size:16px;line-height:1.5;color:#33312A">One class, whenever suits you. A lovely way to try Bloom.</p>
-        <a class="btn btn-green-outline" href="/timetable/" style="margin-top:8px">Book a Drop In</a>
+        <a class="btn btn-green-outline" href="/timetable/?package=drop-in" style="margin-top:8px">Book a Drop In</a>
       </div>
       <div style="background:#504D42;color:#FAFBF9;border-radius:2px;padding:56px 32px;display:flex;flex-direction:column;gap:16px">
         <span style="align-self:flex-start;background:#FAFBF9;color:#33312A;border-radius:2px;padding:4px 12px;font-size:14px;font-weight:500;line-height:1.4">Best value</span>
         <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2">Unlimited</h3>
         <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:56px;line-height:1">$34 <span style="font-family:&quot;Avenir Next&quot;,&quot;DM Sans&quot;,system-ui,sans-serif;font-size:16px">per week</span></p>
         <p style="margin:0;font-size:16px;line-height:1.5">Come to as many classes as you like. For when Bloom becomes part of your week.</p>
-        <a class="btn btn-cream btn-on-green" href="/timetable/" style="margin-top:8px">Join Unlimited</a>
+        <a class="btn btn-cream btn-on-green" href="/?buy=unlimited#pricing" data-pass="unlimited" style="margin-top:8px">Join Unlimited</a>
       </div>
       <div style="background:#FAFBF9;color:#33312A;border:1.5px solid #A2AEA0;border-radius:2px;padding:40px 32px;display:flex;flex-direction:column;gap:16px">
         <h3 style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-weight:400;font-size:30px;line-height:1.2;color:#33312A">5 Class Pass</h3>
         <p style="margin:0;font-family:Georgia,&quot;Times New Roman&quot;,serif;font-size:48px;line-height:1;color:#33312A">$95</p>
         <p style="margin:0;font-size:16px;line-height:1.5;color:#33312A">Five classes for $19 each. Use them at your own pace.</p>
-        <a class="btn btn-green-outline" href="/timetable/" style="margin-top:8px">Buy a 5 Class Pass</a>
+        <a class="btn btn-green-outline" href="/?buy=5-class-pass#pricing" data-pass="5-class-pass" style="margin-top:8px">Buy a 5 Class Pass</a>
       </div>
     </div>
     <p style="margin:0;font-size:16px;line-height:1.5">Visiting Ballina? <a href="/holiday-pass" style="color:#33312A;font-weight:500;text-underline-offset:3px">Holiday Passes are unlimited yoga for 1 week ($60) or 2 weeks ($100)</a>.</p>
     <p style="margin:0;font-size:16px;line-height:1.5">Prefer one-on-one? <a href="/private" style="color:#33312A;font-weight:500;text-underline-offset:3px">Private yoga with Selin is $120 per session, or $100 a week on the weekly plan</a>.</p>
-    <p style="margin:0;font-size:16px;line-height:1.5">Prices in AUD. Pick a class on the <a href="/timetable/" style="color:#33312A;font-weight:500;text-underline-offset:3px">timetable</a>, then choose your pass when you book. Need to cancel? Cancel from <a href="/account/" style="color:#33312A;font-weight:500;text-underline-offset:3px">My Account</a> at least 12 hours before class and the class goes back on your pass.</p>
+    <p style="margin:0;font-size:16px;line-height:1.5">Prices in AUD. Buy your pass here, or pick a class on the <a href="/timetable/" style="color:#33312A;font-weight:500;text-underline-offset:3px">timetable</a> and choose your pass when you book. Need to cancel? Cancel from <a href="/account/" style="color:#33312A;font-weight:500;text-underline-offset:3px">My Account</a> at least 12 hours before class and the class goes back on your pass.</p>
   </div>
   </section>
 
@@ -419,5 +447,204 @@ ml('account', '2783893');
   </footer>
 
 </div>
+<div class="hp-sheet" id="hpSheet" role="dialog" aria-modal="true" aria-labelledby="hpTitle">
+  <div class="hp-panel">
+    <button class="hp-close" id="hpClose" type="button" aria-label="Close">&times;</button>
+    <h2 id="hpTitle">Buy your pass</h2>
+    <p style="margin:0;font-size:15px;color:#504D42">Pay now, then book your classes on the timetable whenever you're ready.</p>
+    <form id="hpForm" novalidate>
+      <div class="hp-step">1. Your pass</div>
+      <label class="hp-opt"><input type="radio" name="hpPass" value="unlimited" checked><div><b>Unlimited</b><span>As many classes as you like. Billed weekly, no lock-in contract, cancel any time.</span></div><div class="amt">$34<small style="font-size:14px">/wk</small></div></label>
+      <label class="hp-opt"><input type="radio" name="hpPass" value="5-class-pass"><div><b>5 Class Pass</b><span>Five classes for $19 each. Never expires.</span></div><div class="amt">$95</div></label>
+      <label class="hp-field" id="hpStartWrap">Start date<input id="hpStart" type="date"><span style="display:block;margin-top:4px;font-size:13px" id="hpStartNote"></span></label>
+      <div class="hp-step">2. Your account</div>
+      <div class="hp-who" id="hpWho" hidden></div>
+      <div id="hpNew">
+        <div class="hp-lopt"><p class="hp-lopt-h" id="hpOpt1">Option 1: Log in with Google</p>
+          <button class="hp-google" id="hpGoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span id="hpGoogleLabel">Create account with Google</span></button>
+        </div>
+        <div class="hp-or big" id="hpOr">or</div>
+        <div class="hp-lopt"><p class="hp-lopt-h" id="hpOpt2">Option 2: Log in with your email</p>
+        <label class="hp-field hp-up">Full name<input id="hpName" autocomplete="name"></label>
+        <label class="hp-field">Email<input id="hpEmail" type="email" autocomplete="email"></label>
+        <label class="hp-field hp-up">Mobile<input id="hpPhone" type="tel" autocomplete="tel"></label>
+        <label class="hp-field"><span id="hpPassLabel">Password</span><input id="hpPassword" type="password" autocomplete="new-password" minlength="8"></label>
+        <label class="hp-field hp-up">Confirm password<input id="hpPassword2" type="password" autocomplete="new-password" minlength="8"></label>
+        </div>
+        <p class="hp-small" id="hpSwitchWrap" style="margin-top:12px"><span id="hpSwitchText">Already have an account?</span> <button class="hp-link" id="hpSwitch" type="button" style="margin:0">Log in</button></p>
+      </div>
+      <div class="hp-err" id="hpErr"></div>
+      <button class="btn btn-primary hp-pay" id="hpPay" type="submit">Continue to payment</button>
+    </form>
+    <div id="hpPaybox" hidden>
+      <button class="hp-link" id="hpBack" type="button">&larr; Back to pass options</button>
+      <div id="hpStripe"></div>
+    </div>
+    <div class="hp-done" id="hpDone" hidden></div>
+  </div>
+</div>
+<script type="module">
+/* Pricing checkout: buy Unlimited or a 5 Class Pass without picking a class first (same window as the Holiday Pass and
+   3 for $45 pages). Create an account (Google, or name, email, mobile and password) or log in, then pay in the window with Stripe.
+   Links from emails open it directly: /?buy=5-class-pass#pricing or /?buy=unlimited#pricing */
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SB_URL = 'https://iypzxiwqxqbgjtlvvjbx.supabase.co';
+const KEY = 'sb_publishable_pGkYCEEpCay3d1BRUnAqAQ_aAf-G5es';
+const FN = SB_URL + '/functions/v1/stripe-checkout';
+const sb = createClient(SB_URL, KEY, {auth: {persistSession: true, detectSessionInUrl: true}});
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let embedded = null, stripeJs = null, user = null, mode = 'up';
+
+async function call(body) {
+  const token = (await sb.auth.getSession()).data.session?.access_token || KEY;
+  const r = await fetch(FN, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'ERROR');
+  return j;
+}
+const loadStripe = () => stripeJs || (stripeJs = new Promise((ok, no) => {
+  if (window.Stripe) return ok();
+  const s = document.createElement('script'); s.src = 'https://js.stripe.com/dahlia/stripe.js';
+  s.onload = ok; s.onerror = () => { stripeJs = null; no(new Error('STRIPE_JS')); }; document.head.appendChild(s);
+}));
+
+/* Holiday passes start on a day they choose: today up to about 6 months ahead (Ballina time). */
+const ymd = d => new Intl.DateTimeFormat('en-CA', {timeZone: 'Australia/Sydney'}).format(d);
+const nice = s => new Intl.DateTimeFormat('en-AU', {timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long'}).format(new Date(s + 'T12:00:00Z'));
+const addDays = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const passOf = () => document.querySelector('input[name=hpPass]:checked')?.value;
+function syncStart() {
+  const days = {'holiday-1-week': 7, 'holiday-2-week': 14}[passOf()];
+  $('hpStartWrap').hidden = !days;
+  const s = $('hpStart').value;
+  $('hpStartNote').textContent = days && s ? 'Unlimited classes from ' + nice(s) + ' to ' + nice(addDays(s, days - 1)) + '.' : '';
+}
+document.querySelectorAll('input[name=hpPass]').forEach(r => r.addEventListener('change', syncStart));
+$('hpStart').addEventListener('change', syncStart);
+
+/* Account step: logged in shows who is buying; otherwise create an account (default) or log in. */
+const nameOf = u => u?.user_metadata?.full_name || u?.user_metadata?.name || '';
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#hpNew .hp-up').forEach(el => el.hidden = m !== 'up');
+  $('hpGoogleLabel').textContent = m === 'up' ? 'Create account with Google' : 'Continue with Google';
+  $('hpOpt1').textContent = m === 'up' ? 'Option 1: Create account with Google' : 'Option 1: Log in with Google';
+  $('hpOpt2').textContent = m === 'up' ? 'Option 2: Create account with your email' : 'Option 2: Log in with your email';
+  $('hpPassLabel').textContent = m === 'up' ? 'Password' : 'Your password';
+  $('hpPassword').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('hpSwitchText').textContent = m === 'up' ? 'Already have an account?' : 'New to Bloom?';
+  $('hpSwitch').textContent = m === 'up' ? 'Log in' : 'Create an account';
+  $('hpErr').textContent = '';
+}
+function paintWho() {
+  $('hpWho').hidden = !user; $('hpNew').hidden = !!user;
+  if (user) $('hpWho').innerHTML = `Buying as <b>${esc(nameOf(user) || user.email)}</b>${nameOf(user) ? ' (' + esc(user.email) + ')' : ''}. <button class="hp-link" id="hpNotYou" type="button" style="margin:0">Not you?</button>`;
+}
+$('hpSwitch').addEventListener('click', () => setMode(mode === 'up' ? 'in' : 'up'));
+$('hpWho').addEventListener('click', async e => { if (e.target.id === 'hpNotYou') { await sb.auth.signOut(); } });
+sb.auth.onAuthStateChange((_, session) => { user = session?.user || null; paintWho(); });
+
+/* Google: remember the choice, sign in full-page, and come back to this window. */
+$('hpGoogle').addEventListener('click', async () => {
+  sessionStorage.setItem('bloomBuyResume', JSON.stringify({pass: passOf(), start: $('hpStart').value}));
+  const { error } = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
+  if (error) $('hpErr').textContent = 'Google sign-in is not available right now. Please use your email instead.';
+});
+
+function showForm() {
+  if (embedded) { embedded.destroy(); embedded = null; }
+  $('hpPaybox').hidden = true; $('hpDone').hidden = true; $('hpForm').hidden = false;
+  $('hpPay').disabled = false; $('hpPay').textContent = 'Continue to payment';
+}
+function open(pass, start) {
+  const r = document.querySelector(`input[name=hpPass][value="${pass}"]`) || document.querySelector('input[name=hpPass]');
+  r.checked = true; $('hpErr').textContent = ''; showForm();
+  const today = ymd(new Date()); $('hpStart').min = today; $('hpStart').max = addDays(today, 180);
+  $('hpStart').value = start && start >= today ? start : ($('hpStart').value >= today ? $('hpStart').value : today);
+  syncStart(); paintWho();
+  $('hpSheet').classList.add('open'); document.body.style.overflow = 'hidden';
+}
+function close() { showForm(); $('hpSheet').classList.remove('open'); document.body.style.overflow = ''; }
+document.querySelectorAll('[data-pass]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(a.dataset.pass); }));
+$('hpClose').addEventListener('click', close);
+$('hpBack').addEventListener('click', showForm);
+$('hpSheet').addEventListener('click', e => { if (e.target.id === 'hpSheet') close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('hpSheet').classList.contains('open')) close(); });
+
+const ERRORS = {BAD_EMAIL: 'Please add a valid email.', BAD_NAME: 'Please add your name.', BAD_START_DATE: 'Please choose a start date from today up to six months ahead.',
+  ALREADY_SUBSCRIBED: 'You already have Unlimited, so you\'re all set: just book your classes on the timetable.', STRIPE_JS: 'Payment could not load. Please check your connection and try again.'};
+$('hpForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = t => { $('hpErr').textContent = t; };
+  const start = $('hpStart').value;
+  if (!$('hpStartWrap').hidden && (!start || start < $('hpStart').min || start > $('hpStart').max)) return err(ERRORS.BAD_START_DATE);
+  let name = nameOf(user), email = user?.email || '', phone = user?.user_metadata?.phone || '', note = '';
+  $('hpPay').disabled = true;
+  try {
+    if (!user) {
+      email = $('hpEmail').value.trim(); const pw = $('hpPassword').value;
+      if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('BAD_EMAIL');
+      if (pw.length < 8) throw new Error('Your password needs at least 8 characters.');
+      if (mode === 'up') {
+        name = $('hpName').value.trim(); phone = $('hpPhone').value.trim();
+        if (!name) throw new Error('BAD_NAME');
+        if (pw !== $('hpPassword2').value) throw new Error('The two passwords don\'t match.');
+        $('hpPay').textContent = 'Creating your account…';
+        const { data, error } = await sb.auth.signUp({email, password: pw, options: {data: {full_name: name, phone}, emailRedirectTo: location.origin + '/timetable/'}});
+        if (error) throw new Error(/already registered/i.test(error.message) ? 'You already have an account with this email. Tap "Log in" below.' : error.message);
+        if (!data.session) note = 'We also sent you an email: tap the link in it to confirm your account. ';
+      } else {
+        $('hpPay').textContent = 'Logging in…';
+        const { error } = await sb.auth.signInWithPassword({email, password: pw});
+        if (error) throw new Error(/invalid login/i.test(error.message) ? 'That email and password don\'t match.' : error.message);
+        const u = (await sb.auth.getUser()).data.user; name = nameOf(u); phone = u?.user_metadata?.phone || '';
+      }
+    }
+    $('hpPay').textContent = 'Opening secure payment…';
+    const [body] = await Promise.all([call({action: 'create', product: passOf(), name, email, phone,
+      start_date: $('hpStartWrap').hidden ? undefined : start, return_url: location.origin + location.pathname}), loadStripe()]);
+    const stripe = Stripe(body.publishable_key);
+    const make = (stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout).bind(stripe);
+    embedded = await make({fetchClientSecret: async () => body.client_secret, onComplete: () => paid(body.checkout_id, note)});
+    $('hpForm').hidden = true; $('hpPaybox').hidden = false; embedded.mount('#hpStripe');
+  } catch (ex) {
+    err(ERRORS[ex.message] || (/^[A-Z_]+$/.test(ex.message) ? 'Something went wrong. Please try again.' : ex.message));
+    $('hpPay').disabled = false; $('hpPay').textContent = 'Continue to payment';
+  }
+});
+
+const dayText = iso => new Intl.DateTimeFormat('en-AU', {timeZone: 'Australia/Sydney', weekday: 'long', day: 'numeric', month: 'long'}).format(new Date(iso));
+async function paid(id, note = '') {
+  if (embedded) { embedded.destroy(); embedded = null; }
+  $('hpForm').hidden = true; $('hpPaybox').hidden = true; $('hpDone').hidden = false;
+  $('hpDone').textContent = 'Payment received. Setting up your pass…';
+  let res = {};
+  for (let i = 0; i < 6; i++) {
+    res = await call({action: 'status', checkout_id: id}).catch(() => ({}));
+    if (res.status === 'paid') break;
+    await new Promise(ok => setTimeout(ok, 2000));
+  }
+  $('hpDone').innerHTML = res.status === 'paid'
+    ? `<b>Thank you, your ${esc(res.product || 'pass')} is ready.</b><br>` +
+      (res.expires_at ? `Come to as many classes as you like from ${esc(dayText(res.starts_at || new Date()))} to ${esc(dayText(new Date(new Date(res.expires_at) - 1)))}. ` : '') +
+      esc(note) + (res.kind === 'membership' ? 'Book any class on the timetable and pick "Use my Unlimited membership". It renews weekly and you can cancel any time. '
+        : 'It never expires: book your classes on the timetable whenever you\'re ready, and pick "Use my ' + esc(res.product || 'pass') + '". ') + 'A receipt is on its way to your email.' +
+      '<a class="btn btn-primary" href="/timetable/" style="margin-top:16px;width:100%;box-sizing:border-box">Book your classes</a>'
+    : '<b>Payment received.</b><br>We are still setting up your pass. If it does not show on the timetable soon, email <a href="mailto:selin@selinonthemat.com.au">selin@selinonthemat.com.au</a> and we will sort it out.';
+}
+
+setMode('in');
+user = (await sb.auth.getSession()).data.session?.user || null; paintWho();
+/* Back from Google sign-in: reopen the window with their choice. */
+const resume = sessionStorage.getItem('bloomBuyResume');
+if (resume) { sessionStorage.removeItem('bloomBuyResume'); try { const r = JSON.parse(resume); open(r.pass, r.start); } catch (e) {} }
+/* Back from a payment method that redirects: show the result. */
+const back = new URLSearchParams(location.search).get('paid');
+if (back && /^cs_\w+$/.test(back)) { $('hpSheet').classList.add('open'); history.replaceState(null, '', location.pathname + '#pricing'); paid(back); }
+/* From an email or a shared link: /?buy=5-class-pass#pricing opens the window with that pass. */
+const buy = new URLSearchParams(location.search).get('buy');
+if (!resume && !back && buy && document.querySelector(`input[name=hpPass][value="${CSS.escape(buy)}"]`)) { history.replaceState(null, '', location.pathname + '#pricing'); open(buy); }
+</script>
 </body>
 </html>

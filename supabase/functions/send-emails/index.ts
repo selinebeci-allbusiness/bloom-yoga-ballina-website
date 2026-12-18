@@ -98,7 +98,9 @@ async function booking(o: any) {
   return { to: st?.email, subject: `You're booked: ${name}, ${when} at ${time(c.starts_at)}`, html };
 }
 
-// The last class of a 3 Classes for $45 or a 5 Class Pass has been checked in: offer the three ways to keep coming.
+// The last class of a pass with a set number of classes (3 Classes for $45, 5 Class Pass) has been checked in:
+// offer the three ways to keep coming. The 5 Class Pass and Unlimited buttons open the payment window on the home page;
+// a Drop In opens the timetable, because it is bought with a class.
 async function passFinished(o: any) {
   const { data: sp } = await db.from("student_passes").select("id,students(first_name,email,phone),products(name)").eq("id", o.student_pass_id).maybeSingle();
   if (!sp) return null;
@@ -112,6 +114,11 @@ async function passFinished(o: any) {
     "5-class-pass": "Five classes at $19 each, to use at your own pace.",
     "unlimited": "Best value. Come to as many classes as you like, billed weekly, no lock-in contract, cancel any time.",
   };
+  const LINK: Record<string, [string, string]> = {
+    "drop-in": [`${SITE}/timetable/?package=drop-in`, "Book a Drop In"],
+    "5-class-pass": [`${SITE}/?buy=5-class-pass#pricing`, "Buy a 5 Class Pass"],
+    "unlimited": [`${SITE}/?buy=unlimited#pricing`, "Join Unlimited"],
+  };
   const option = (slug: string) => {
     const p = P[slug];
     if (!p) return "";
@@ -119,13 +126,13 @@ async function passFinished(o: any) {
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;background:#F4EDE2;border-radius:6px"><tr>
 <td style="padding:14px 16px"><div style="font-weight:700;font-size:16px">${esc(p.name)} <span style="color:#A8502F">${esc(price)}</span></div>
 <div style="font-size:14px;color:#7A766A;padding:4px 0 10px">${esc(blurb[slug])}</div>
-<a href="${SITE}/timetable/?package=${slug}" style="display:inline-block;background:#A8502F;color:#fff;text-decoration:none;border-radius:4px;padding:8px 16px;font-size:14px;font-weight:600">Book with ${esc(p.name)}</a></td></tr></table>`;
+<a href="${LINK[slug][0]}" style="display:inline-block;background:#A8502F;color:#fff;text-decoration:none;border-radius:4px;padding:8px 16px;font-size:14px;font-weight:600">${LINK[slug][1]}</a></td></tr></table>`;
   };
   const html = layout("Keep your practice going", `<p>Hi ${esc(st?.first_name || "there")},</p>
 <p>That was the last class of your ${esc(passName)}. I hope you've enjoyed your time on the mat at Bloom!</p>
-<p>To keep coming to class, choose the option that suits you best. Each button opens the timetable with that package ready to go:</p>` +
+<p>To keep coming to class, choose the option that suits you best. You can buy a 5 Class Pass or join Unlimited straight from the buttons below:</p>` +
     option("drop-in") + option("5-class-pass") + option("unlimited") +
-    `<p>Click <b>Book now</b> next to the class you'd like to book to see all the options to choose from.</p>` +
+    `<p>Or go to the <a href="${SITE}/timetable/" style="color:#A8502F">timetable</a> and click <b>Book now</b> next to the class you'd like to book to see all the options to choose from.</p>` +
     `<p>If you're not sure which is right for you, just reply to this email and I'll help.</p>${SIGNATURE}`);
   // Also a text with the options.
   const short = (slug: string, label: string) => P[slug] ? `${label} ${money(P[slug].price_cents)}${P[slug].billing_interval ? "/wk" : ""}` : "";
