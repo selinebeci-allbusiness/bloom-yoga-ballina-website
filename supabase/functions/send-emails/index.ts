@@ -19,11 +19,12 @@ const money = (c: number, cur = "AUD") => (cur.toUpperCase() === "AUD" ? "$" : c
 const dayLong = (d: string) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(d));
 const time = (d: string) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(d)).replace(" ", "").toLowerCase();
 
-function layout(title: string, body: string) {
+// brand: false leaves out the "bloom" word at the top (the "keep your practice going" email).
+function layout(title: string, body: string, brand = true) {
   return `<!doctype html><html><body style="margin:0;background:#F4EDE2;font-family:Helvetica,Arial,sans-serif;color:#504D42">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EDE2;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFBF5;border-radius:8px;padding:28px">
-<tr><td style="font-family:Georgia,'Times New Roman',serif;color:#A8502F;font-size:26px;padding-bottom:4px">bloom</td></tr>
+${brand ? `<tr><td style="font-family:Georgia,'Times New Roman',serif;color:#A8502F;font-size:26px;padding-bottom:4px">bloom</td></tr>` : ""}
 <tr><td style="font-family:Georgia,'Times New Roman',serif;color:#A8502F;font-size:22px;padding:14px 0 10px">${esc(title)}</td></tr>
 <tr><td style="font-size:15px;line-height:1.6">${body}</td></tr>
 <tr><td style="padding-top:24px;border-top:1px solid #E8DCCB;font-size:13px;color:#7A766A">
@@ -133,7 +134,7 @@ async function passFinished(o: any) {
 <p>To keep coming to class, choose the option that suits you best. You can buy a 5 Class Pass or join Unlimited straight from the buttons below:</p>` +
     option("drop-in") + option("5-class-pass") + option("unlimited") +
     `<p>Or go to the <a href="${SITE}/timetable/" style="color:#A8502F">timetable</a> and click <b>Book now</b> next to the class you'd like to book to see all the options to choose from.</p>` +
-    `<p>If you're not sure which is right for you, just reply to this email and I'll help.</p>${SIGNATURE}`);
+    `<p>If you're not sure which is right for you, just reply to this email and I'll help.</p>${SIGNATURE}`, false);
   // Also a text with the options.
   const short = (slug: string, label: string) => P[slug] ? `${label} ${money(P[slug].price_cents)}${P[slug].billing_interval ? "/wk" : ""}` : "";
   const opts = [short("drop-in", "Drop In"), short("5-class-pass", "5 Class Pass"), short("unlimited", "Unlimited")].filter(Boolean);
