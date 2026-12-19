@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Payment complete · Yoga with Selin</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F4EDE2;color:#504D42;font:16px/1.6 Helvetica,Arial,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+  h1{font:400 30px Georgia,'Times New Roman',serif;color:#A8502F;margin:0 0 8px}
+  a{display:inline-block;margin-top:18px;background:#A8502F;color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:14px 0}
+</style>
+</head>
+<body>
+<main>
+  <!-- After paying in the Yoga with Selin app, Stripe opens this page; it sends them straight back into the app. -->
+  <h1 id="t">Payment complete</h1>
+  <p id="m">Taking you back to the app…</p>
+  <a id="back" href="yogawithselin://paid">Back to the app</a>
+</main>
+<script>
+  var q = new URLSearchParams(location.search), cs = q.get('paid') || '', cancelled = q.has('cancelled');
+  if (cancelled) { document.getElementById('t').textContent = 'Payment cancelled'; document.getElementById('m').textContent = 'Nothing was charged.'; }
+  var url = 'yogawithselin://paid' + (cs ? '?cs=' + encodeURIComponent(cs) : cancelled ? '?cancelled=1' : '');
+  document.getElementById('back').href = url;
+  location.replace(url);
+</script>
+</body>
+</html>
