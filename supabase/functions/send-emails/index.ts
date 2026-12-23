@@ -1,4 +1,5 @@
-// Sends Bloom's queued emails (public.email_outbox): a receipt after every payment and a confirmation after every booking.
+// Sends Bloom's queued emails (public.email_outbox): a receipt after every payment, a confirmation after every booking,
+// and a cancellation email when the studio cancels a class.
 // Triggered by the database whenever an email is queued; it only ever sends what is already queued.
 // Needs the BLOOM_RESEND_API_KEY secret. Until it is set, queued emails are marked skipped (nothing is sent later by surprise).
 // Every email ends with Selin's Bloom signature (signature.ts, the same one used in Gmail).
@@ -166,6 +167,31 @@ ${SIGNATURE}`);
     phone: st.phone || null };
 }
 
+// The studio cancelled a class (or this booking): tell the student, and what happens to the class they booked with.
+async function classCanceled(o: any) {
+  const { data: b } = await db.from("class_bookings")
+    .select("id,status,paid_with,student_passes(products(name)),memberships(products(name)),students(first_name,email),class_sessions(kind,title,starts_at,ends_at,cancel_reason,class_styles(name))")
+    .eq("id", o.booking_id).maybeSingle();
+  if (!b) return null;
+  if (!["canceled", "late_cancel"].includes(b.status)) return { skip: "booking is active again" };
+  const st: any = b.students, c: any = b.class_sessions;
+  const name = c?.title || c?.class_styles?.name || "class";
+  const when = `${dayLong(c.starts_at)}, ${time(c.starts_at)} – ${time(c.ends_at)}`;
+  const pkg = (b as any).student_passes?.products?.name;
+  const back = b.paid_with === "intro_offer"
+    ? "Your First Class Free is still yours, so you can book it again for another class."
+    : pkg ? `The class has gone back to your ${esc(pkg)}, so you can use it for another class.`
+    : (b as any).memberships ? "Your membership is unchanged." : "If you paid for this class, just reply to this email and we'll sort it out for you.";
+  const html = layout("Your class is cancelled", `<p>Hi ${esc(st?.first_name || "there")},</p>
+<p>I'm sorry to let you know that your ${esc(name)} class has been cancelled, so your booking is cancelled too.</p>` +
+    table(row("Class", esc(name)) + row("When", esc(when))) +
+    `<p>${back} Bloom Yoga Ballina's classes begin in February, and you can see the timetable and book at <a href="${SITE}/timetable/" style="color:#A8502F">bloomyogaballina.com.au/timetable</a>.</p>
+<p>I'm sorry for any inconvenience. If you have any questions, just reply to this email.</p>
+<p>I hope to see you on the mat soon,</p>
+${SIGNATURE}`);
+  return { to: st?.email, subject: `Your ${name} class on ${dayLong(c.starts_at).replace(/ \d{4}$/, "")} is cancelled`, html };
+}
+
 Deno.serve(async () => {
   const key = Deno.env.get("BLOOM_RESEND_API_KEY");
   if (!key) {
@@ -182,7 +208,7 @@ Deno.serve(async () => {
       .eq("id", o.id).eq("attempts", o.attempts).eq("status", "pending").select("id");
     if (!claimed?.length) continue;
     try {
-      const m: any = o.kind === "receipt" ? await receipt(o) : o.kind === "pass_finished" ? await passFinished(o) : o.kind === "free_class_offer" ? await freeClassOffer(o) : await booking(o);
+      const m: any = o.kind === "receipt" ? await receipt(o) : o.kind === "pass_finished" ? await passFinished(o) : o.kind === "free_class_offer" ? await freeClassOffer(o) : o.kind === "class_canceled" ? await classCanceled(o) : await booking(o);
       if (!m || m.skip || !m.to) {
         await db.from("email_outbox").update({ status: "skipped", error: m?.skip || "no email address" }).eq("id", o.id);
         continue;
